@@ -49,10 +49,13 @@ const Auth = {
       .eq('id', user.id)
       .maybeSingle();
 
-    if (error) {
-      console.error('Profile loading error:', error);
-      throw error;
-    }
+   if (error) {
+  console.error('Profile error message:', error.message);
+  console.error('Profile error code:', error.code);
+  console.error('Profile error details:', error.details);
+  console.error('Profile error hint:', error.hint);
+  throw error;
+}
 
     if (!data) {
       throw new Error(
