@@ -9,24 +9,30 @@
 <body class="auth-page">
   <div class="auth-card">
     <h1>🏫 School MS</h1>
-    <p class="muted" id="sub">Sign in to continue</p>
+    <p class="muted" id="sub">Choose your portal and sign in</p>
+
     <div class="tabs" id="roleTabs" style="margin:14px 0 0;flex-wrap:wrap">
       <button type="button" class="tab active" data-r="admin">Admin</button>
       <button type="button" class="tab" data-r="teacher">Teacher</button>
       <button type="button" class="tab" data-r="student">Student</button>
       <button type="button" class="tab" data-r="parent">Parent</button>
     </div>
-    <div id="msg" class="msg hidden"></div>
+
+    <div id="msg" class="msg hidden" style="margin-top:14px"></div>
+
     <form id="form">
       <label class="field hidden" id="nameWrap"><span>Full name</span><input id="name" autocomplete="name"></label>
       <label class="field"><span>Email</span><input id="email" type="email" required autocomplete="email"></label>
       <label class="field"><span>Password</span><input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
-      <button class="btn" id="submit">Sign in</button>
+      <button class="btn" id="submit">Sign in as admin</button>
     </form>
+
     <p class="muted hidden" id="toggleRow" style="text-align:center;margin-bottom:0">
       <span id="toggleText">No account?</span> <button class="link" id="toggle" type="button">Create one</button>
     </p>
-    <p class="muted" id="staffNote" style="text-align:center;margin-bottom:0;font-size:.85rem">Admin and teacher accounts are created by the school administrator.</p>
+    <p class="muted" id="staffNote" style="text-align:center;margin-bottom:0;font-size:.85rem">
+      Admin and teacher accounts are created by the school administrator.
+    </p>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -36,6 +42,7 @@
     const $ = id => document.getElementById(id);
     let signup = false, role = 'admin';
 
+    // Already signed in? go straight to the dashboard.
     Auth.session().then(s => { if (s) location.href = 'dashboard.html'; });
 
     function show(text, type) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + type; }
@@ -43,8 +50,8 @@
     function setMode(isSignup) {
       signup = isSignup;
       $('nameWrap').classList.toggle('hidden', !signup);
-      $('submit').textContent = signup ? 'Create account' : 'Sign in as ' + role;
-      $('sub').textContent = signup ? 'Create your ' + role + ' account' : 'Sign in to continue';
+      $('submit').textContent = signup ? 'Create ' + role + ' account' : 'Sign in as ' + role;
+      $('sub').textContent = signup ? 'Create your ' + role + ' account' : 'Choose your portal and sign in';
       $('toggleText').textContent = signup ? 'Already registered?' : 'No account?';
       $('toggle').textContent = signup ? 'Sign in' : 'Create one';
     }
@@ -66,21 +73,34 @@
       e.preventDefault();
       $('submit').disabled = true;
       const email = $('email').value.trim(), pw = $('password').value;
+
       if (signup) {
-        const { data, error } = await db.auth.signUp({ email, password: pw,
-          options: { data: { full_name: $('name').value.trim(), role } } });
+        const { data, error } = await db.auth.signUp({
+          email, password: pw,
+          options: { data: { full_name: $('name').value.trim(), role } },
+        });
         if (error) show(error.message, 'err');
         else if (data.session) location.href = 'dashboard.html';
         else show('Account created. Check your email to confirm, then sign in.', 'ok');
       } else {
         const { data, error } = await Auth.login(email, pw);
-        if (error) show(error.message, 'err');
-        else {
+        if (error) {
+          show(error.message, 'err');
+        } else {
           const prof = await Auth.profile(data.user);
-          if (prof.role !== role) {
+          if (prof.role === 'admin') {
+            // Admins may enter any portal; the chosen tab becomes the starting view.
+            try {
+              if (role === 'admin') sessionStorage.removeItem('viewAs');
+              else sessionStorage.setItem('viewAs', role);
+            } catch (err) {}
+            location.href = 'dashboard.html';
+          } else if (prof.role === role) {
+            location.href = 'dashboard.html';
+          } else {
             await db.auth.signOut();
-            show('This account is registered as "' + prof.role + '", not "' + role + '". Pick the ' + prof.role + ' tab.', 'err');
-          } else location.href = 'dashboard.html';
+            show('This account is a "' + prof.role + '" account. Please use the ' + prof.role + ' tab.', 'err');
+          }
         }
       }
       $('submit').disabled = false;
