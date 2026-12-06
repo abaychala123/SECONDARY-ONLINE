@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,29 +8,144 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+
+  <section class="auth-card" style="max-width:650px;margin:25px auto;padding:24px">
+    <h2>Create Teacher Account</h2>
+    <p class="muted">Only the school administrator can create teacher accounts.</p>
+
+    <form id="teacherForm">
+      <label class="field">
+        <span>Full name</span>
+        <input id="teacherName" required>
+      </label>
+
+      <label class="field">
+        <span>Email</span>
+        <input id="teacherEmail" type="email" required>
+      </label>
+
+      <label class="field">
+        <span>Temporary password</span>
+        <input id="teacherPassword" type="password"
+               minlength="8" required autocomplete="new-password">
+      </label>
+
+      <label class="field">
+        <span>Phone</span>
+        <input id="teacherPhone" type="tel">
+      </label>
+
+      <label class="field">
+        <span>Specialization</span>
+        <input id="teacherSpecialization">
+      </label>
+
+      <label class="field">
+        <span>Hire date</span>
+        <input id="teacherHireDate" type="date">
+      </label>
+
+      <button class="btn" id="createTeacherBtn" type="submit">
+        Create Teacher Account
+      </button>
+    </form>
+
+    <div id="teacherMessage" class="msg hidden"
+         style="margin-top:15px"></div>
+  </section>
+
   <div id="content"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase.js"></script>
   <script src="assets/js/auth.js"></script>
   <script src="assets/js/app.js"></script>
+
   <script>
-crudPage({
-  title: 'Teachers', table: 'teachers', roles: ['admin', 'teacher'], writeRoles: ['admin'],
-  columns: [
-    { label: 'Name', key: 'full_name' },
-    { label: 'Email', key: 'email' },
-    { label: 'Phone', key: 'phone' },
-    { label: 'Specialization', key: 'specialization' },
-    { label: 'Hired', key: 'hire_date', date: true },
-  ],
-  fields: [
-    { name: 'full_name', label: 'Full name', required: true },
-    { name: 'email', label: 'Email', type: 'email' },
-    { name: 'phone', label: 'Phone', type: 'tel' },
-    { name: 'specialization', label: 'Specialization' },
-    { name: 'hire_date', label: 'Hire date', type: 'date' },
-  ],
-});
+    // Existing teacher management table
+    crudPage({
+      title: 'Teachers',
+      table: 'teachers',
+      roles: ['admin', 'teacher'],
+      writeRoles: ['admin'],
+
+      columns: [
+        { label: 'Name', key: 'full_name' },
+        { label: 'Email', key: 'email' },
+        { label: 'Phone', key: 'phone' },
+        { label: 'Specialization', key: 'specialization' },
+        { label: 'Hired', key: 'hire_date', date: true }
+      ],
+
+      fields: [
+        { name: 'full_name', label: 'Full name', required: true },
+        { name: 'email', label: 'Email', type: 'email' },
+        { name: 'phone', label: 'Phone', type: 'tel' },
+        { name: 'specialization', label: 'Specialization' },
+        { name: 'hire_date', label: 'Hire date', type: 'date' }
+      ]
+    });
+
+    // Create teacher authentication account securely
+    const teacherForm = document.getElementById('teacherForm');
+    const teacherMessage = document.getElementById('teacherMessage');
+    const createButton = document.getElementById('createTeacherBtn');
+
+    function showTeacherMessage(message, type) {
+      teacherMessage.textContent = message;
+      teacherMessage.className = 'msg ' + type;
+    }
+
+    teacherForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      createButton.disabled = true;
+      createButton.textContent = 'Creating account...';
+
+      try {
+        const { data, error } = await db.functions.invoke(
+          'create-teacher',
+          {
+            body: {
+              full_name: document.getElementById('teacherName').value.trim(),
+              email: document.getElementById('teacherEmail').value.trim(),
+              password: document.getElementById('teacherPassword').value,
+              phone: document.getElementById('teacherPhone').value.trim(),
+              specialization: document.getElementById('teacherSpecialization').value.trim(),
+              hire_date: document.getElementById('teacherHireDate').value || null
+            }
+          }
+        );
+
+        if (error) {
+          let details = error.message;
+
+          try {
+            const response = await error.context.json();
+            details = response.error || details;
+          } catch (_) {}
+
+          throw new Error(details);
+        }
+
+        showTeacherMessage(
+          'Teacher account created successfully! The teacher can now log in using their email and temporary password.',
+          'ok'
+        );
+
+        teacherForm.reset();
+
+        setTimeout(() => location.reload(), 2000);
+
+      } catch (error) {
+        console.error('Create teacher error:', error);
+        showTeacherMessage(error.message, 'err');
+      } finally {
+        createButton.disabled = false;
+        createButton.textContent = 'Create Teacher Account';
+      }
+    });
   </script>
+
 </body>
 </html>
