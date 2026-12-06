@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users & Roles · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+  (async () => {
+    const p = await App.start('Users & Roles', ['admin']);
+    if (!p) return;
+    const { esc } = App;
+    const ROLES = ['admin', 'teacher', 'student', 'parent'];
+    App.$('#content').innerHTML = `
+      <div class="page-head"><div><h1>Users &amp; Roles</h1>
+        <p class="muted">Everyone who has signed up appears here. Change a role to give them teacher, parent or admin access.</p></div>
+        <div class="actions"><input id="q" class="search" placeholder="Search…"></div></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+        <tbody id="rows"></tbody></table></div></div>`;
+
+    let users = [];
+    function render() {
+      const t = App.$('#q').value.trim().toLowerCase();
+      const list = t ? users.filter(u => JSON.stringify(u).toLowerCase().includes(t)) : users;
+      App.$('#rows').innerHTML = list.map(u => `<tr><td>${esc(u.full_name || '—')}</td><td>${esc(u.email)}</td>
+        <td><select data-id="${u.id}" style="width:150px" ${u.id === p.id ? 'disabled title="You cannot change your own role"' : ''}>
+          ${ROLES.map(r => `<option ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+        <td>${App.fmtDate(u.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No users.</td></tr>';
+    }
+    const { data, error } = await db.from('profiles').select('*').order('created_at', { ascending: false });
+    if (error) App.toast(error.message, 'err');
+    users = data || []; render();
+
+    App.$('#q').oninput = render;
+    App.$('#rows').addEventListener('change', async e => {
+      const sel = e.target.closest('select[data-id]'); if (!sel) return;
+      const { error } = await db.from('profiles').update({ role: sel.value }).eq('id', sel.dataset.id);
+      if (error) return App.toast(error.message, 'err');
+      users.find(u => u.id === sel.dataset.id).role = sel.value;
+      App.toast('Role updated to ' + sel.value);
+    });
+  })();
+  </script>
+</body>
+</html>

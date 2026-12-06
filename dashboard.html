@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard · School MS</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .banner { border-radius: 14px; padding: 22px 24px; color: #fff; margin-bottom: 18px; }
+    .banner h1 { color: #fff; margin-bottom: 4px; } .banner p { margin: 0; opacity: .9; }
+    .banner.admin { background: linear-gradient(135deg, #3b5bdb, #6741d9); }
+    .banner.teacher { background: linear-gradient(135deg, #0ca678, #1098ad); }
+    .banner.student { background: linear-gradient(135deg, #f76707, #e8590c); }
+    .banner.parent { background: linear-gradient(135deg, #d6336c, #ae3ec9); }
+    .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .links a { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 12px; text-align: center; text-decoration: none; color: var(--text); font-weight: 600; font-size: .9rem; }
+    .links a:hover { border-color: var(--primary); box-shadow: 0 2px 10px rgba(59,91,219,.15); }
+    .links a span { display: block; font-size: 1.6rem; margin-bottom: 6px; }
+  </style>
 </head>
 <body>
   <div id="content"></div>
@@ -17,41 +29,100 @@
     const p = await App.start('Dashboard');
     if (!p) return;
     const { esc } = App;
-    const content = App.$('#content');
+    const role = p.role;
+    const today = App.today();
+    const first = (p.full_name || '').split(' ')[0] || 'there';
+
     const count = async (t, f) => {
       let q = db.from(t).select('*', { count: 'exact', head: true });
       if (f) q = f(q);
       const { count: c } = await q;
       return c ?? 0;
     };
-    const today = App.today();
-
-    const [students, teachers, classes, subjects, books, quizzes, present, absent, ann, due] = await Promise.all([
-      count('students'), count('teachers'), count('classes'), count('subjects'),
-      count('library_books'), count('quizzes'),
-      count('attendance', q => q.eq('date', today).eq('status', 'present')),
-      count('attendance', q => q.eq('date', today).eq('status', 'absent')),
-      db.from('announcements').select('*').order('created_at', { ascending: false }).limit(5),
-      db.from('assignments').select('*, subjects(name), classes(name)').gte('due_date', today).order('due_date').limit(5),
-    ]);
-
     const stat = (n, l) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-    const staffStats = App.isStaff(p) ? stat(students, 'Students') + stat(teachers, 'Teachers') : '';
 
-    content.innerHTML = `
-      <div class="page-head"><div><h1>Welcome, ${esc((p.full_name || '').split(' ')[0] || 'there')} 👋</h1>
-        <p class="muted">${new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p></div></div>
-      <div class="stats">
-        ${staffStats}${stat(classes, 'Classes')}${stat(subjects, 'Subjects')}${stat(quizzes, 'Quizzes')}${stat(books, 'Library books')}
-        ${App.isStaff(p) ? stat(present, 'Present today') + stat(absent, 'Absent today') : ''}
-      </div>
+    const banners = {
+      admin:   ['Admin dashboard', 'Full control of the whole school system.'],
+      teacher: ['Teacher portal', 'Your classes, lessons, quizzes, attendance and results.'],
+      student: ['Student portal', 'Your timetable, assignments, quizzes and results.'],
+      parent:  ['Parent portal', "Follow your child's attendance, results and school news."],
+    };
+
+    // Announcements for this audience
+    const audience = { teacher: 'teachers', student: 'students', parent: 'parents' }[role];
+    let annQ = db.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
+    if (audience) annQ = annQ.in('audience', ['all', audience]);
+
+    // Role-specific stats and extra cards
+    let stats = '', extra = '';
+    const ann = (await annQ).data || [];
+
+    if (role === 'admin') {
+      const [students, teachers, classes, subjects, quizzes, books, present, absent, fees] = await Promise.all([
+        count('students'), count('teachers'), count('classes'), count('subjects'), count('quizzes'), count('library_books'),
+        count('attendance', q => q.eq('date', today).eq('status', 'present')),
+        count('attendance', q => q.eq('date', today).eq('status', 'absent')),
+        db.from('fees').select('amount, paid'),
+      ]);
+      const owed = (fees.data || []).reduce((s, r) => s + Number(r.amount) - Number(r.paid), 0);
+      stats = stat(students, 'Students') + stat(teachers, 'Teachers') + stat(classes, 'Classes') + stat(subjects, 'Subjects')
+            + stat(quizzes, 'Quizzes') + stat(books, 'Library books') + stat(present, 'Present today') + stat(absent, 'Absent today')
+            + stat(owed.toLocaleString(), 'Fees outstanding');
+    }
+
+    if (role === 'teacher') {
+      const [students, classes, quizzes, present, absent] = await Promise.all([
+        count('students'), count('classes'), count('quizzes'),
+        count('attendance', q => q.eq('date', today).eq('status', 'present')),
+        count('attendance', q => q.eq('date', today).eq('status', 'absent')),
+      ]);
+      stats = stat(students, 'Students') + stat(classes, 'Classes') + stat(quizzes, 'Quizzes') + stat(present, 'Present today') + stat(absent, 'Absent today');
+    }
+
+    if (role === 'student') {
+      const [quizzes, attempts] = await Promise.all([
+        count('quizzes'),
+        db.from('quiz_attempts').select('*, quizzes(title)').eq('student_id', p.id).order('created_at', { ascending: false }).limit(5),
+      ]);
+      stats = stat(quizzes, 'Quizzes available') + stat((attempts.data || []).length, 'Recent attempts');
+      extra = `<div class="card"><h3>🧠 My recent quiz scores</h3>
+        ${(attempts.data || []).map(a => `<div class="list-item"><b>${esc(a.quizzes ? a.quizzes.title : 'Quiz')}</b>
+          <small>${App.fmtDate(a.created_at)}</small><span class="badge present">${a.score}/${a.total}</span></div>`).join('') || '<p class="muted">No quizzes taken yet.</p>'}
+        <p style="margin-bottom:0"><a href="take-quiz.html">Take a quiz →</a></p></div>`;
+    }
+
+    // Students see their own record, parents see their children (the database limits these rows)
+    let mine = '';
+    if ((role === 'student' || role === 'parent') && p.realRole !== 'admin') {
+      const { data: me } = await db.from('students').select('*, classes(name, section)');
+      const heading = role === 'parent' ? '👨‍👩‍👧 My children' : '🎓 My student record';
+      mine = `<div class="card"><h3>${heading}</h3>` + ((me || []).map(s => `<div class="list-item"><b>${esc(s.full_name)}</b>
+        <small>${esc(s.admission_no || '')} ${s.classes ? '· ' + esc(s.classes.name + (s.classes.section ? ' ' + s.classes.section : '')) : ''}</small></div>`).join('')
+        || `<p class="muted">Your login is not linked to a ${role === 'parent' ? 'child' : 'student record'} yet. Ask the school office to add your email (${esc(p.email)}) to the record.</p>`) + '</div>';
+    }
+
+    let due = [];
+    if (role !== 'parent') {
+      due = (await db.from('assignments').select('*, subjects(name), classes(name)').gte('due_date', today).order('due_date').limit(5)).data || [];
+    }
+
+    // Quick links: only the pages this role may open
+    const links = App.NAV.filter(n => n.href !== 'dashboard.html' && (Auth.ACCESS[n.href] || []).includes(role))
+      .map(n => `<a href="${n.href}"><span>${n.icon}</span>${n.label}</a>`).join('');
+
+    const [title, sub] = banners[role];
+    App.$('#content').innerHTML = `
+      <div class="banner ${role}"><h1>${title}</h1><p>Welcome, ${esc(first)} 👋 · ${new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}<br>${sub}</p></div>
+      ${stats ? `<div class="stats">${stats}</div>` : ''}
+      <div class="links">${links}</div>
       <div class="two-col">
         <div class="card"><h3>📢 Latest announcements</h3>
-          ${(ann.data || []).map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>${App.fmtDate(a.created_at)} · ${esc(a.audience)}</small><div>${esc((a.body || '').slice(0, 140))}</div></div>`).join('') || '<p class="muted">Nothing posted yet.</p>'}
+          ${ann.map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>${App.fmtDate(a.created_at)} · ${esc(a.audience)}</small><div>${esc((a.body || '').slice(0, 140))}</div></div>`).join('') || '<p class="muted">Nothing posted yet.</p>'}
           <p style="margin-bottom:0"><a href="announcements.html">View all →</a></p></div>
-        <div class="card"><h3>✅ Upcoming assignments</h3>
-          ${(due.data || []).map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>Due ${App.fmtDate(a.due_date)} · ${esc(a.subjects ? a.subjects.name : '')} ${esc(a.classes ? a.classes.name : '')}</small></div>`).join('') || '<p class="muted">No upcoming assignments.</p>'}
-          <p style="margin-bottom:0"><a href="assignments.html">View all →</a></p></div>
+        ${role !== 'parent' ? `<div class="card"><h3>✅ Upcoming assignments</h3>
+          ${due.map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>Due ${App.fmtDate(a.due_date)} · ${esc(a.subjects ? a.subjects.name : '')} ${esc(a.classes ? a.classes.name : '')}</small></div>`).join('') || '<p class="muted">No upcoming assignments.</p>'}
+          ${(Auth.ACCESS['assignments.html'] || []).includes(role) ? '<p style="margin-bottom:0"><a href="assignments.html">View all →</a></p>' : ''}</div>` : ''}
+        ${mine}${extra}
       </div>`;
   })();
   </script>

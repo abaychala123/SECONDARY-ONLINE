@@ -41,6 +41,7 @@ const App = {
 
   NAV: [
     { href: 'dashboard.html', label: 'Dashboard', icon: '🏠' },
+    { href: 'users.html', label: 'Users & Roles', icon: '🔑', roles: ['admin'] },
     { href: 'students.html', label: 'Students', icon: '🎓', roles: ['admin', 'teacher'] },
     { href: 'teachers.html', label: 'Teachers', icon: '👩‍🏫', roles: ['admin', 'teacher'] },
     { href: 'parents.html', label: 'Parents', icon: '👪', roles: ['admin', 'teacher'] },
@@ -61,8 +62,8 @@ const App = {
   ],
 
   /** Guard + build the layout shell around #content. Returns the profile (or null if redirected). */
-  async start(title, roles) {
-    const p = await Auth.guard(roles);
+  async start(title) {
+    const p = await Auth.guard();
     if (!p) return null;
     App.mount(title, p);
     return p;
@@ -71,7 +72,7 @@ const App = {
   mount(title, p) {
     const content = document.getElementById('content');
     const here = location.pathname.split('/').pop() || 'index.html';
-    const links = App.NAV.filter(n => !n.roles || n.roles.includes(p.role))
+    const links = App.NAV.filter(n => (Auth.ACCESS[n.href] || []).includes(p.role))
       .map(n => `<a href="${n.href}" class="${n.href === here ? 'active' : ''}"><span>${n.icon}</span>${n.label}</a>`).join('');
     const layout = document.createElement('div');
     layout.className = 'layout';
@@ -84,7 +85,13 @@ const App = {
         <header class="topbar">
           <button class="menu-btn" id="menu" aria-label="Menu">☰</button>
           <span class="topbar-title">${App.esc(title)}</span>
-          <div class="user"><span>${App.esc(p.full_name || p.email)}</span><span class="badge">${App.esc(p.role)}</span>
+          <div class="user"><span>${App.esc(p.full_name || p.email)}</span>
+          ${p.realRole === 'admin'
+            ? `<label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)">View as
+                 <select id="viewAs" style="width:auto;padding:5px 8px">
+                   ${['admin', 'teacher', 'student', 'parent'].map(r => `<option value="${r}" ${r === p.role ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)}</option>`).join('')}
+                 </select></label>`
+            : `<span class="badge">${App.esc(p.role)}</span>`}
           <button class="btn btn-ghost" id="logout">Logout</button></div>
         </header>
         <div class="content-slot"></div>
@@ -92,6 +99,11 @@ const App = {
     document.body.prepend(layout);
     layout.querySelector('.content-slot').appendChild(content);
     layout.querySelector('#logout').onclick = () => Auth.logout();
+    const va = layout.querySelector('#viewAs');
+    if (va) va.onchange = () => {
+      try { va.value === 'admin' ? sessionStorage.removeItem('viewAs') : sessionStorage.setItem('viewAs', va.value); } catch (e) {}
+      location.href = 'dashboard.html';
+    };
     layout.querySelector('#menu').onclick = () => layout.classList.toggle('open');
     document.title = `${title} · School MS`;
   },
