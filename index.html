@@ -10,6 +10,12 @@
   <div class="auth-card">
     <h1>🏫 School MS</h1>
     <p class="muted" id="sub">Sign in to continue</p>
+    <div class="tabs" id="roleTabs" style="margin:14px 0 0;flex-wrap:wrap">
+      <button type="button" class="tab active" data-r="admin">Admin</button>
+      <button type="button" class="tab" data-r="teacher">Teacher</button>
+      <button type="button" class="tab" data-r="student">Student</button>
+      <button type="button" class="tab" data-r="parent">Parent</button>
+    </div>
     <div id="msg" class="msg hidden"></div>
     <form id="form">
       <label class="field hidden" id="nameWrap"><span>Full name</span><input id="name" autocomplete="name"></label>
@@ -17,9 +23,10 @@
       <label class="field"><span>Password</span><input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
       <button class="btn" id="submit">Sign in</button>
     </form>
-    <p class="muted" style="text-align:center;margin-bottom:0">
+    <p class="muted hidden" id="toggleRow" style="text-align:center;margin-bottom:0">
       <span id="toggleText">No account?</span> <button class="link" id="toggle" type="button">Create one</button>
     </p>
+    <p class="muted" id="staffNote" style="text-align:center;margin-bottom:0;font-size:.85rem">Admin and teacher accounts are created by the school administrator.</p>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -27,36 +34,54 @@
   <script src="assets/js/auth.js"></script>
   <script>
     const $ = id => document.getElementById(id);
-    let signup = false;
+    let signup = false, role = 'admin';
 
     Auth.session().then(s => { if (s) location.href = 'dashboard.html'; });
 
-    function show(text, type) {
-      const m = $('msg'); m.textContent = text; m.className = 'msg ' + type;
-    }
+    function show(text, type) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + type; }
 
-    $('toggle').onclick = () => {
-      signup = !signup;
+    function setMode(isSignup) {
+      signup = isSignup;
       $('nameWrap').classList.toggle('hidden', !signup);
-      $('submit').textContent = signup ? 'Create account' : 'Sign in';
-      $('sub').textContent = signup ? 'Create your account' : 'Sign in to continue';
+      $('submit').textContent = signup ? 'Create account' : 'Sign in as ' + role;
+      $('sub').textContent = signup ? 'Create your ' + role + ' account' : 'Sign in to continue';
       $('toggleText').textContent = signup ? 'Already registered?' : 'No account?';
       $('toggle').textContent = signup ? 'Sign in' : 'Create one';
+    }
+
+    document.querySelectorAll('#roleTabs .tab').forEach(t => t.onclick = () => {
+      document.querySelectorAll('#roleTabs .tab').forEach(x => x.classList.toggle('active', x === t));
+      role = t.dataset.r;
+      const canSignup = role === 'student' || role === 'parent';
+      $('toggleRow').classList.toggle('hidden', !canSignup);
+      $('staffNote').classList.toggle('hidden', canSignup);
       $('msg').className = 'msg hidden';
-    };
+      setMode(false);
+    });
+
+    $('toggle').onclick = () => { setMode(!signup); $('msg').className = 'msg hidden'; };
+    setMode(false);
 
     $('form').onsubmit = async e => {
       e.preventDefault();
       $('submit').disabled = true;
       const email = $('email').value.trim(), pw = $('password').value;
       if (signup) {
-        const { data, error } = await Auth.signup(email, pw, $('name').value.trim());
+        const { data, error } = await db.auth.signUp({ email, password: pw,
+          options: { data: { full_name: $('name').value.trim(), role } } });
         if (error) show(error.message, 'err');
         else if (data.session) location.href = 'dashboard.html';
         else show('Account created. Check your email to confirm, then sign in.', 'ok');
       } else {
-        const { error } = await Auth.login(email, pw);
-        if (error) show(error.message, 'err'); else location.href = 'dashboard.html';
+        const { data, error } = await Auth.login(email, pw);
+        if (error) show(error.message, 'err');
+        else {
+          const prof = await Auth.profile(data.user);
+          if (prof.role !== role) {
+            await db.auth.signOut();
+            show('This account is registered as "' + prof.role + '", not "' + role + '". Pick the ' + prof.role + ' tab.', 'err');
+          } else location.href = 'dashboard.html';
+        }
       }
       $('submit').disabled = false;
     };
