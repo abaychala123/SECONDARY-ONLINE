@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timetable · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+crudPage({
+  title: 'Timetable', table: 'timetable', select: '*, classes(name), subjects(name), teachers(full_name)',
+  columns: [
+    { label: 'Class', render: r => App.esc(r.classes ? r.classes.name : '—') },
+    { label: 'Day', key: 'day' },
+    { label: 'Time', render: r => App.esc(App.hhmm(r.start_time) + ' – ' + App.hhmm(r.end_time)) },
+    { label: 'Subject', render: r => App.esc(r.subjects ? r.subjects.name : '—') },
+    { label: 'Teacher', render: r => App.esc(r.teachers ? r.teachers.full_name : '—') },
+    { label: 'Room', key: 'room' },
+  ],
+  fields: [
+    { name: 'class_id', label: 'Class', required: true, lookup: { table: 'classes', order: 'name' } },
+    { name: 'day', label: 'Day', type: 'select', options: DAYS, required: true },
+    { name: 'start_time', label: 'Start', type: 'time', required: true },
+    { name: 'end_time', label: 'End', type: 'time', required: true },
+    { name: 'subject_id', label: 'Subject', lookup: { table: 'subjects', order: 'name' } },
+    { name: 'teacher_id', label: 'Teacher', lookup: { table: 'teachers', order: 'full_name' } },
+    { name: 'room', label: 'Room' },
+  ],
+  extraView: {
+    label: 'Weekly grid',
+    render(rows) {
+      const byClass = {};
+      rows.forEach(r => (byClass[r.classes ? r.classes.name : 'Unassigned'] ??= []).push(r));
+      const html = Object.entries(byClass).map(([cls, list]) => `
+        <h3 style="margin:10px 0">${App.esc(cls)}</h3>
+        <div class="grid-week">${DAYS.map(d => `
+          <div class="day"><h4>${d.slice(0, 3)}</h4>${
+            list.filter(r => r.day === d)
+              .sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''))
+              .map(r => `<div class="slot"><b>${App.esc(r.subjects ? r.subjects.name : '—')}</b>
+                <small>${App.hhmm(r.start_time)}–${App.hhmm(r.end_time)}</small>
+                <small>${App.esc(r.teachers ? r.teachers.full_name : '')}</small></div>`).join('') || '<span class="muted">—</span>'
+          }</div>`).join('')}</div>`).join('');
+      return html || '<p class="muted">No timetable entries yet.</p>';
+    },
+  },
+});
+  </script>
+</body>
+</html>

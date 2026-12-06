@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Take Quiz · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+  (async () => {
+    const p = await App.start('Take Quiz');
+    if (!p) return;
+    const { esc } = App;
+    const content = App.$('#content');
+    const quizId = new URLSearchParams(location.search).get('id');
+
+    /* ---------- Quiz list ---------- */
+    async function showList() {
+      const [{ data: quizzes, error }, { data: attempts }] = await Promise.all([
+        db.from('quizzes').select('*, subjects(name), classes(name)').order('created_at', { ascending: false }),
+        db.from('quiz_attempts').select('*').eq('student_id', p.id),
+      ]);
+      if (error) return App.toast(error.message, 'err');
+      const best = {};
+      (attempts || []).forEach(a => { if (!best[a.quiz_id] || a.score > best[a.quiz_id].score) best[a.quiz_id] = a; });
+      content.innerHTML = `
+        <div class="page-head"><div><h1>Available quizzes</h1><p class="muted">Pick a quiz to start. The timer begins immediately.</p></div></div>
+        <div class="quiz-cards">${(quizzes || []).map(q => `
+          <div class="card" style="margin:0">
+            <h3>${esc(q.title)}</h3>
+            <p class="muted">${esc(q.subjects ? q.subjects.name : 'General')} · ${esc(q.classes ? q.classes.name : 'All classes')}<br>⏱ ${q.duration_minutes} min</p>
+            ${best[q.id] ? `<p>Best score: <span class="badge present">${best[q.id].score}/${best[q.id].total}</span></p>` : ''}
+            <a class="btn" href="take-quiz.html?id=${q.id}">${best[q.id] ? 'Retake' : 'Start'}</a>
+          </div>`).join('') || '<p class="muted">No quizzes available yet.</p>'}</div>`;
+    }
+
+    /* ---------- Run a quiz ---------- */
+    async function runQuiz(id) {
+      const [{ data: quiz }, { data: qs }] = await Promise.all([
+        db.from('quizzes').select('*').eq('id', id).maybeSingle(),
+        db.from('quiz_questions').select('*').eq('quiz_id', id).order('created_at'),
+      ]);
+      if (!quiz) { content.innerHTML = '<div class="card">Quiz not found. <a href="take-quiz.html">Back</a></div>'; return; }
+      if (!qs || !qs.length) { content.innerHTML = `<div class="card"><h3>${esc(quiz.title)}</h3><p class="muted">This quiz has no questions yet.</p><a href="take-quiz.html">Back</a></div>`; return; }
+
+      let secondsLeft = quiz.duration_minutes * 60, timer, done = false;
+      content.innerHTML = `
+        <div class="page-head"><div><h1>${esc(quiz.title)}</h1><p class="muted">${qs.length} questions</p></div></div>
+        <div class="timer" id="timer"></div>
+        <form id="quiz">${qs.map((q, i) => `
+          <div class="q-block"><b>${i + 1}. ${esc(q.question)}</b> <small class="muted">(${q.marks} mark${q.marks > 1 ? 's' : ''})</small>
+            ${q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join('')}
+          </div>`).join('')}
+          <button class="btn" id="submit">Submit answers</button>
+        </form>`;
+
+      const tick = () => {
+        const m = Math.floor(secondsLeft / 60), s = secondsLeft % 60;
+        App.$('#timer').textContent = `⏱ Time left: ${m}:${String(s).padStart(2, '0')}`;
+        if (secondsLeft-- <= 0) { clearInterval(timer); finish(true); }
+      };
+      timer = setInterval(tick, 1000); tick();
+
+      async function finish(auto) {
+        if (done) return; done = true; clearInterval(timer);
+        const fd = new FormData(App.$('#quiz'));
+        let score = 0, total = 0;
+        const answers = qs.map((q, i) => {
+          total += q.marks;
+          const a = fd.get('q' + i);
+          const chosen = a === null ? null : Number(a);
+          if (chosen === q.correct_index) score += q.marks;
+          return chosen;
+        });
+        const { error } = await db.from('quiz_attempts').insert({ quiz_id: quiz.id, student_id: p.id, score, total, answers });
+        if (error) App.toast('Could not save attempt: ' + error.message, 'err');
+
+        content.innerHTML = `
+          <div class="page-head"><div><h1>${esc(quiz.title)} — results</h1>${auto ? '<p class="muted">Time ran out; your answers were submitted automatically.</p>' : ''}</div></div>
+          <div class="stats"><div class="stat"><div class="n">${score}/${total}</div><div class="l">Score</div></div>
+            <div class="stat"><div class="n">${total ? Math.round(score / total * 100) : 0}%</div><div class="l">Percentage</div></div></div>
+          ${qs.map((q, i) => `
+            <div class="q-block"><b>${i + 1}. ${esc(q.question)}</b>
+              ${q.options.map((o, j) => `<div class="opt ${j === q.correct_index ? 'right' : (j === answers[i] ? 'wrong' : '')}" style="padding:6px 8px;border-radius:6px">
+                ${j === answers[i] ? '➜ ' : ''}${esc(o)}${j === q.correct_index ? ' ✓' : ''}</div>`).join('')}
+              ${answers[i] === null ? '<small class="muted">Not answered</small>' : ''}</div>`).join('')}
+          <a class="btn" href="take-quiz.html">Back to quizzes</a>`;
+      }
+
+      App.$('#quiz').onsubmit = e => {
+        e.preventDefault();
+        const unanswered = qs.filter((_, i) => new FormData(e.target).get('q' + i) === null).length;
+        if (unanswered && !confirm(`${unanswered} question(s) unanswered. Submit anyway?`)) return;
+        finish(false);
+      };
+    }
+
+    quizId ? runQuiz(quizId) : showList();
+  })();
+  </script>
+</body>
+</html>

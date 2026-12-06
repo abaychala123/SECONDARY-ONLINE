@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Students · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Students', table: 'students', roles: ['admin', 'teacher'],
+  select: '*, classes(name, section)',
+  columns: [
+    { label: 'Adm. No', key: 'admission_no' },
+    { label: 'Name', key: 'full_name' },
+    { label: 'Class', render: r => App.esc(r.classes ? r.classes.name + (r.classes.section ? ' ' + r.classes.section : '') : '—') },
+    { label: 'Gender', key: 'gender' },
+    { label: 'Phone', key: 'phone' },
+  ],
+  fields: [
+    { name: 'full_name', label: 'Full name', required: true },
+    { name: 'admission_no', label: 'Admission no.' },
+    { name: 'class_id', label: 'Class', lookup: { table: 'classes', label: r => r.name + (r.section ? ' ' + r.section : '') } },
+    { name: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other'] },
+    { name: 'dob', label: 'Date of birth', type: 'date' },
+    { name: 'phone', label: 'Phone', type: 'tel' },
+    { name: 'address', label: 'Address', type: 'textarea' },
+  ],
+});
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teachers · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Teachers', table: 'teachers', roles: ['admin', 'teacher'], writeRoles: ['admin'],
+  columns: [
+    { label: 'Name', key: 'full_name' },
+    { label: 'Email', key: 'email' },
+    { label: 'Phone', key: 'phone' },
+    { label: 'Specialization', key: 'specialization' },
+    { label: 'Hired', key: 'hire_date', date: true },
+  ],
+  fields: [
+    { name: 'full_name', label: 'Full name', required: true },
+    { name: 'email', label: 'Email', type: 'email' },
+    { name: 'phone', label: 'Phone', type: 'tel' },
+    { name: 'specialization', label: 'Specialization' },
+    { name: 'hire_date', label: 'Hire date', type: 'date' },
+  ],
+});
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Materials · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Materials', subtitle: 'Notes, slides and links shared with classes',
+  table: 'materials', select: '*, subjects(name), classes(name)',
+  columns: [
+    { label: 'Title', key: 'title' },
+    { label: 'Subject', render: r => App.esc(r.subjects ? r.subjects.name : '—') },
+    { label: 'Class', render: r => App.esc(r.classes ? r.classes.name : '—') },
+    { label: 'Link', render: r => r.file_url ? `<a href="${App.esc(r.file_url)}" target="_blank" rel="noopener">Open</a>` : '—' },
+    { label: 'Added', key: 'created_at', date: true },
+  ],
+  fields: [
+    { name: 'title', label: 'Title', required: true, full: true },
+    { name: 'subject_id', label: 'Subject', lookup: { table: 'subjects', order: 'name' } },
+    { name: 'class_id', label: 'Class', lookup: { table: 'classes', order: 'name' } },
+    { name: 'file_url', label: 'File / link URL', type: 'url', full: true },
+    { name: 'description', label: 'Description', type: 'textarea' },
+  ],
+});
+  </script>
+</body>
+</html>

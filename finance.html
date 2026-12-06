@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finance · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+const money = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+crudPage({
+  title: 'Finance', subtitle: 'Student fees and payments',
+  table: 'fees', select: '*, students(full_name, admission_no)',
+  roles: ['admin', 'teacher'], writeRoles: ['admin'],
+  columns: [
+    { label: 'Student', render: r => App.esc(r.students ? r.students.full_name : '—') },
+    { label: 'Description', key: 'description' },
+    { label: 'Amount', render: r => money(r.amount) },
+    { label: 'Paid', render: r => money(r.paid) },
+    { label: 'Balance', render: r => money(r.amount - r.paid) },
+    { label: 'Due', key: 'due_date', date: true },
+    { label: 'Status', render: r => `<span class="badge ${App.esc(r.status)}">${App.esc(r.status)}</span>` },
+  ],
+  fields: [
+    { name: 'student_id', label: 'Student', required: true, lookup: { table: 'students', label: r => r.full_name + (r.admission_no ? ' (' + r.admission_no + ')' : '') } },
+    { name: 'description', label: 'Description (e.g. Term 1 tuition)' },
+    { name: 'amount', label: 'Amount', type: 'number', required: true },
+    { name: 'paid', label: 'Amount paid', type: 'number', default: 0 },
+    { name: 'due_date', label: 'Due date', type: 'date' },
+  ],
+  beforeSave(v) {
+    v.paid = v.paid || 0;
+    v.status = v.paid >= v.amount ? 'paid' : v.paid > 0 ? 'partial' : 'unpaid';
+  },
+  renderSummary(rows) {
+    const billed = rows.reduce((s, r) => s + Number(r.amount), 0);
+    const paid = rows.reduce((s, r) => s + Number(r.paid), 0);
+    return `<div class="stats">
+      <div class="stat"><div class="n">${money(billed)}</div><div class="l">Total billed</div></div>
+      <div class="stat"><div class="n">${money(paid)}</div><div class="l">Collected</div></div>
+      <div class="stat"><div class="n">${money(billed - paid)}</div><div class="l">Outstanding</div></div>
+    </div>`;
+  },
+});
+  </script>
+</body>
+</html>

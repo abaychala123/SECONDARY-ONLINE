@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Classes', table: 'classes', order: { col: 'name', asc: true },
+  columns: [
+    { label: 'Name', key: 'name' },
+    { label: 'Section', key: 'section' },
+    { label: 'Room', key: 'room' },
+  ],
+  fields: [
+    { name: 'name', label: 'Class name', required: true },
+    { name: 'section', label: 'Section' },
+    { name: 'room', label: 'Room' },
+  ],
+});
+  </script>
+</body>
+</html>

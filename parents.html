@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parents · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Parents', table: 'parents', roles: ['admin', 'teacher'],
+  select: '*, students(full_name)',
+  columns: [
+    { label: 'Name', key: 'full_name' },
+    { label: 'Relationship', key: 'relationship' },
+    { label: 'Child', render: r => App.esc(r.students ? r.students.full_name : '—') },
+    { label: 'Phone', key: 'phone' },
+    { label: 'Email', key: 'email' },
+  ],
+  fields: [
+    { name: 'full_name', label: 'Full name', required: true },
+    { name: 'relationship', label: 'Relationship', type: 'select', options: ['Mother', 'Father', 'Guardian', 'Other'] },
+    { name: 'student_id', label: 'Child (student)', lookup: { table: 'students', label: r => r.full_name + (r.admission_no ? ' (' + r.admission_no + ')' : '') } },
+    { name: 'phone', label: 'Phone', type: 'tel' },
+    { name: 'email', label: 'Email', type: 'email' },
+  ],
+});
+  </script>
+</body>
+</html>

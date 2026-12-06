@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+  (async () => {
+    const p = await App.start('Attendance');
+    if (!p) return;
+    const { esc } = App;
+    const staff = App.isStaff(p);
+    const content = App.$('#content');
+    const { data: classes } = await db.from('classes').select('*').order('name');
+    const classOpts = (classes || []).map(c => `<option value="${c.id}">${esc(c.name + (c.section ? ' ' + c.section : ''))}</option>`).join('');
+
+    content.innerHTML = `
+      <div class="page-head"><div><h1>Attendance</h1></div></div>
+      ${staff ? `
+      <div class="card">
+        <h3>Mark attendance</h3>
+        <div class="actions" style="margin-bottom:14px">
+          <select id="cls" style="width:220px"><option value="">— Select class —</option>${classOpts}</select>
+          <input type="date" id="date" value="${App.today()}" style="width:170px">
+          <button class="btn btn-ghost" id="loadRoster">Load students</button>
+        </div>
+        <div id="roster"></div>
+      </div>` : ''}
+      <div class="card" style="padding:0">
+        <div style="padding:16px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <h3 style="margin:0">History</h3>
+          <input type="date" id="hdate" style="width:170px">
+          <button class="btn btn-sm btn-ghost" id="hclear">Clear filter</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+          <tbody id="hist"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>`;
+
+    /* ----- History ----- */
+    async function loadHistory() {
+      let q = db.from('attendance').select('*, students(full_name), classes(name)').order('date', { ascending: false }).limit(200);
+      const d = App.$('#hdate').value;
+      if (d) q = q.eq('date', d);
+      const { data, error } = await q;
+      if (error) return App.toast(error.message, 'err');
+      App.$('#hist').innerHTML = (data || []).map(r => `<tr><td>${App.fmtDate(r.date)}</td>
+        <td>${esc(r.students ? r.students.full_name : '—')}</td><td>${esc(r.classes ? r.classes.name : '—')}</td>
+        <td><span class="badge ${r.status}">${r.status}</span></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No records.</td></tr>';
+    }
+    App.$('#hdate').onchange = loadHistory;
+    App.$('#hclear').onclick = () => { App.$('#hdate').value = ''; loadHistory(); };
+
+    /* ----- Roster (staff only) ----- */
+    if (staff) {
+      App.$('#loadRoster').onclick = async () => {
+        const cls = App.$('#cls').value, date = App.$('#date').value;
+        if (!cls || !date) return App.toast('Pick a class and a date', 'err');
+        const [{ data: studs, error }, { data: existing }] = await Promise.all([
+          db.from('students').select('id, full_name, admission_no').eq('class_id', cls).order('full_name'),
+          db.from('attendance').select('student_id, status').eq('class_id', cls).eq('date', date),
+        ]);
+        if (error) return App.toast(error.message, 'err');
+        if (!studs.length) { App.$('#roster').innerHTML = '<p class="muted">No students in this class yet.</p>'; return; }
+        const prev = Object.fromEntries((existing || []).map(e => [e.student_id, e.status]));
+        const statuses = ['present', 'absent', 'late', 'excused'];
+        App.$('#roster').innerHTML = `
+          <div class="table-wrap"><table><thead><tr><th>Student</th>${statuses.map(s => `<th style="text-transform:capitalize">${s}</th>`).join('')}</tr></thead><tbody>
+          ${studs.map(s => `<tr><td>${esc(s.full_name)} <small class="muted">${esc(s.admission_no || '')}</small></td>
+            ${statuses.map(st => `<td><input type="radio" style="width:auto" name="s_${s.id}" value="${st}" ${(prev[s.id] || 'present') === st ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}
+          </tbody></table></div>
+          <div class="form-actions" style="margin-top:14px"><button class="btn btn-ghost" id="allPresent">Mark all present</button><button class="btn" id="saveAtt">Save attendance</button></div>`;
+
+        App.$('#allPresent').onclick = () => App.$$('#roster input[value="present"]').forEach(r => r.checked = true);
+        App.$('#saveAtt').onclick = async e => {
+          e.target.disabled = true;
+          const records = studs.map(s => ({
+            student_id: s.id, class_id: cls, date,
+            status: (App.$(`#roster input[name="s_${s.id}"]:checked`) || {}).value || 'present',
+          }));
+          // Replace any existing records for this class + date, then insert
+          const del = await db.from('attendance').delete().eq('class_id', cls).eq('date', date);
+          if (del.error) { e.target.disabled = false; return App.toast(del.error.message, 'err'); }
+          const ins = await db.from('attendance').insert(records);
+          e.target.disabled = false;
+          if (ins.error) return App.toast(ins.error.message, 'err');
+          App.toast('Attendance saved');
+          loadHistory();
+        };
+      };
+    }
+    loadHistory();
+  })();
+  </script>
+</body>
+</html>

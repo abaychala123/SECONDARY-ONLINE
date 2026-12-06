@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+function gradeOf(m) { return m >= 80 ? 'A' : m >= 70 ? 'B' : m >= 60 ? 'C' : m >= 50 ? 'D' : 'F'; }
+crudPage({
+  title: 'Results', table: 'results', select: '*, students(full_name), subjects(name)',
+  columns: [
+    { label: 'Student', render: r => App.esc(r.students ? r.students.full_name : '—') },
+    { label: 'Subject', render: r => App.esc(r.subjects ? r.subjects.name : '—') },
+    { label: 'Exam', key: 'exam' },
+    { label: 'Marks', key: 'marks' },
+    { label: 'Grade', render: r => `<span class="badge">${App.esc(r.grade || '—')}</span>` },
+  ],
+  fields: [
+    { name: 'student_id', label: 'Student', required: true, lookup: { table: 'students', label: r => r.full_name + (r.admission_no ? ' (' + r.admission_no + ')' : '') } },
+    { name: 'subject_id', label: 'Subject', required: true, lookup: { table: 'subjects', order: 'name' } },
+    { name: 'exam', label: 'Exam (e.g. Midterm)' },
+    { name: 'marks', label: 'Marks (0–100)', type: 'number', required: true },
+    { name: 'grade', label: 'Grade (blank = auto)' },
+  ],
+  beforeSave(v) { if (!v.grade && v.marks != null) v.grade = gradeOf(v.marks); },
+});
+  </script>
+</body>
+</html>

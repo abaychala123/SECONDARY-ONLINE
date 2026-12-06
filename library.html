@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Library', table: 'library_books', order: { col: 'title', asc: true },
+  columns: [
+    { label: 'Title', key: 'title' },
+    { label: 'Author', key: 'author' },
+    { label: 'ISBN', key: 'isbn' },
+    { label: 'Copies', key: 'copies' },
+    { label: 'Available', render: r => `<span class="badge ${r.available > 0 ? 'present' : 'absent'}">${r.available}</span>` },
+  ],
+  fields: [
+    { name: 'title', label: 'Title', required: true, full: true },
+    { name: 'author', label: 'Author' },
+    { name: 'isbn', label: 'ISBN' },
+    { name: 'copies', label: 'Total copies', type: 'number', default: 1, required: true },
+    { name: 'available', label: 'Available now', type: 'number' },
+  ],
+  beforeSave(v, rec) { if (v.available == null) v.available = v.copies; },
+});
+  </script>
+</body>
+</html>

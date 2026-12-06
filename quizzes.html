@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quizzes · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+  // Staff create quizzes and manage their questions; students use "Take".
+  async function manageQuestions(quiz) {
+    const m = App.modal('Questions — ' + quiz.title, `
+      <div id="ql"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3 style="margin-bottom:10px">Add question</h3>
+      <form id="qf" class="form-grid">
+        <label class="field full"><span>Question *</span><textarea name="question" rows="2" required></textarea></label>
+        <label class="field"><span>Option 1 *</span><input name="o0" required></label>
+        <label class="field"><span>Option 2 *</span><input name="o1" required></label>
+        <label class="field"><span>Option 3</span><input name="o2"></label>
+        <label class="field"><span>Option 4</span><input name="o3"></label>
+        <label class="field"><span>Correct option</span>
+          <select name="correct"><option value="0">Option 1</option><option value="1">Option 2</option><option value="2">Option 3</option><option value="3">Option 4</option></select></label>
+        <label class="field"><span>Marks</span><input name="marks" type="number" min="1" value="1"></label>
+        <div class="form-actions full"><button class="btn">Add question</button></div>
+      </form>`, { wide: true });
+
+    async function list() {
+      const { data, error } = await db.from('quiz_questions').select('*').eq('quiz_id', quiz.id).order('created_at');
+      if (error) return App.toast(error.message, 'err');
+      App.$('#ql', m.el).innerHTML = (data || []).map((q, i) => `
+        <div class="q-block"><div style="display:flex;justify-content:space-between;gap:10px">
+          <b>${i + 1}. ${App.esc(q.question)}</b>
+          <button class="btn btn-sm btn-danger" data-del="${q.id}">Delete</button></div>
+          ${q.options.map((o, j) => `<div class="opt ${j === q.correct_index ? 'right' : ''}" style="padding:4px 8px;border-radius:6px">${'ABCD'[j]}. ${App.esc(o)}</div>`).join('')}
+          <small class="muted">${q.marks} mark(s)</small></div>`).join('') || '<p class="muted">No questions yet.</p>';
+    }
+
+    m.el.addEventListener('click', async e => {
+      const id = e.target.dataset.del;
+      if (!id || !confirm('Delete this question?')) return;
+      const { error } = await db.from('quiz_questions').delete().eq('id', id);
+      if (error) return App.toast(error.message, 'err');
+      list();
+    });
+
+    App.$('#qf', m.el).onsubmit = async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const options = [0, 1, 2, 3].map(i => (fd.get('o' + i) || '').trim()).filter(Boolean);
+      const correct = Number(fd.get('correct'));
+      if (correct >= options.length) return App.toast('The correct option must be one you filled in.', 'err');
+      const { error } = await db.from('quiz_questions').insert({
+        quiz_id: quiz.id, question: fd.get('question').trim(), options, correct_index: correct, marks: Number(fd.get('marks')) || 1,
+      });
+      if (error) return App.toast(error.message, 'err');
+      e.target.reset();
+      list();
+    };
+    list();
+  }
+
+  crudPage({
+    title: 'Quizzes', table: 'quizzes', select: '*, subjects(name), classes(name)',
+    columns: [
+      { label: 'Title', key: 'title' },
+      { label: 'Subject', render: r => App.esc(r.subjects ? r.subjects.name : '—') },
+      { label: 'Class', render: r => App.esc(r.classes ? r.classes.name : '—') },
+      { label: 'Duration', render: r => r.duration_minutes + ' min' },
+    ],
+    fields: [
+      { name: 'title', label: 'Quiz title', required: true, full: true },
+      { name: 'subject_id', label: 'Subject', lookup: { table: 'subjects', order: 'name' } },
+      { name: 'class_id', label: 'Class', lookup: { table: 'classes', order: 'name' } },
+      { name: 'duration_minutes', label: 'Duration (minutes)', type: 'number', default: 30, required: true },
+    ],
+    rowActions: [
+      { label: 'Questions', staff: true, run: r => manageQuestions(r) },
+      { label: 'Take quiz', run: r => location.href = 'take-quiz.html?id=' + r.id },
+    ],
+  });
+  </script>
+</body>
+</html>

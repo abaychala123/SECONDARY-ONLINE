@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+  (async () => {
+    const p = await App.start('Dashboard');
+    if (!p) return;
+    const { esc } = App;
+    const content = App.$('#content');
+    const count = async (t, f) => {
+      let q = db.from(t).select('*', { count: 'exact', head: true });
+      if (f) q = f(q);
+      const { count: c } = await q;
+      return c ?? 0;
+    };
+    const today = App.today();
+
+    const [students, teachers, classes, subjects, books, quizzes, present, absent, ann, due] = await Promise.all([
+      count('students'), count('teachers'), count('classes'), count('subjects'),
+      count('library_books'), count('quizzes'),
+      count('attendance', q => q.eq('date', today).eq('status', 'present')),
+      count('attendance', q => q.eq('date', today).eq('status', 'absent')),
+      db.from('announcements').select('*').order('created_at', { ascending: false }).limit(5),
+      db.from('assignments').select('*, subjects(name), classes(name)').gte('due_date', today).order('due_date').limit(5),
+    ]);
+
+    const stat = (n, l) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+    const staffStats = App.isStaff(p) ? stat(students, 'Students') + stat(teachers, 'Teachers') : '';
+
+    content.innerHTML = `
+      <div class="page-head"><div><h1>Welcome, ${esc((p.full_name || '').split(' ')[0] || 'there')} 👋</h1>
+        <p class="muted">${new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p></div></div>
+      <div class="stats">
+        ${staffStats}${stat(classes, 'Classes')}${stat(subjects, 'Subjects')}${stat(quizzes, 'Quizzes')}${stat(books, 'Library books')}
+        ${App.isStaff(p) ? stat(present, 'Present today') + stat(absent, 'Absent today') : ''}
+      </div>
+      <div class="two-col">
+        <div class="card"><h3>📢 Latest announcements</h3>
+          ${(ann.data || []).map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>${App.fmtDate(a.created_at)} · ${esc(a.audience)}</small><div>${esc((a.body || '').slice(0, 140))}</div></div>`).join('') || '<p class="muted">Nothing posted yet.</p>'}
+          <p style="margin-bottom:0"><a href="announcements.html">View all →</a></p></div>
+        <div class="card"><h3>✅ Upcoming assignments</h3>
+          ${(due.data || []).map(a => `<div class="list-item"><b>${esc(a.title)}</b><small>Due ${App.fmtDate(a.due_date)} · ${esc(a.subjects ? a.subjects.name : '')} ${esc(a.classes ? a.classes.name : '')}</small></div>`).join('') || '<p class="muted">No upcoming assignments.</p>'}
+          <p style="margin-bottom:0"><a href="assignments.html">View all →</a></p></div>
+      </div>`;
+  })();
+  </script>
+</body>
+</html>

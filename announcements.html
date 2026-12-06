@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Announcements · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Announcements', table: 'announcements',
+  columns: [
+    { label: 'Title', key: 'title' },
+    { label: 'Message', render: r => App.esc((r.body || '').slice(0, 120) + ((r.body || '').length > 120 ? '…' : '')) },
+    { label: 'Audience', render: r => `<span class="badge">${App.esc(r.audience || 'all')}</span>` },
+    { label: 'Posted', key: 'created_at', date: true },
+  ],
+  fields: [
+    { name: 'title', label: 'Title', required: true, full: true },
+    { name: 'audience', label: 'Audience', type: 'select', options: ['all', 'students', 'teachers', 'parents'], default: 'all' },
+    { name: 'body', label: 'Message', type: 'textarea', required: true },
+  ],
+});
+  </script>
+</body>
+</html>

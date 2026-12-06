@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assignments · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="content"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+crudPage({
+  title: 'Assignments', table: 'assignments', select: '*, subjects(name), classes(name)',
+  order: { col: 'due_date', asc: true },
+  columns: [
+    { label: 'Title', key: 'title' },
+    { label: 'Subject', render: r => App.esc(r.subjects ? r.subjects.name : '—') },
+    { label: 'Class', render: r => App.esc(r.classes ? r.classes.name : '—') },
+    { label: 'Due', key: 'due_date', date: true },
+  ],
+  fields: [
+    { name: 'title', label: 'Title', required: true, full: true },
+    { name: 'subject_id', label: 'Subject', lookup: { table: 'subjects', order: 'name' } },
+    { name: 'class_id', label: 'Class', lookup: { table: 'classes', order: 'name' } },
+    { name: 'due_date', label: 'Due date', type: 'date' },
+    { name: 'description', label: 'Instructions', type: 'textarea' },
+  ],
+});
+  </script>
+</body>
+</html>

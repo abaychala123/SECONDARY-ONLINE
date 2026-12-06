@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login · School MS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="auth-page">
+  <div class="auth-card">
+    <h1>🏫 School MS</h1>
+    <p class="muted" id="sub">Sign in to continue</p>
+    <div id="msg" class="msg hidden"></div>
+    <form id="form">
+      <label class="field hidden" id="nameWrap"><span>Full name</span><input id="name" autocomplete="name"></label>
+      <label class="field"><span>Email</span><input id="email" type="email" required autocomplete="email"></label>
+      <label class="field"><span>Password</span><input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <button class="btn" id="submit">Sign in</button>
+    </form>
+    <p class="muted" style="text-align:center;margin-bottom:0">
+      <span id="toggleText">No account?</span> <button class="link" id="toggle" type="button">Create one</button>
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let signup = false;
+
+    Auth.session().then(s => { if (s) location.href = 'dashboard.html'; });
+
+    function show(text, type) {
+      const m = $('msg'); m.textContent = text; m.className = 'msg ' + type;
+    }
+
+    $('toggle').onclick = () => {
+      signup = !signup;
+      $('nameWrap').classList.toggle('hidden', !signup);
+      $('submit').textContent = signup ? 'Create account' : 'Sign in';
+      $('sub').textContent = signup ? 'Create your account' : 'Sign in to continue';
+      $('toggleText').textContent = signup ? 'Already registered?' : 'No account?';
+      $('toggle').textContent = signup ? 'Sign in' : 'Create one';
+      $('msg').className = 'msg hidden';
+    };
+
+    $('form').onsubmit = async e => {
+      e.preventDefault();
+      $('submit').disabled = true;
+      const email = $('email').value.trim(), pw = $('password').value;
+      if (signup) {
+        const { data, error } = await Auth.signup(email, pw, $('name').value.trim());
+        if (error) show(error.message, 'err');
+        else if (data.session) location.href = 'dashboard.html';
+        else show('Account created. Check your email to confirm, then sign in.', 'ok');
+      } else {
+        const { error } = await Auth.login(email, pw);
+        if (error) show(error.message, 'err'); else location.href = 'dashboard.html';
+      }
+      $('submit').disabled = false;
+    };
+  </script>
+</body>
+</html>
