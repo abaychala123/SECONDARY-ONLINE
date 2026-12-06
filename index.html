@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,16 +22,33 @@
     <div id="msg" class="msg hidden" style="margin-top:14px"></div>
 
     <form id="form">
-      <label class="field hidden" id="nameWrap"><span>Full name</span><input id="name" autocomplete="name"></label>
-      <label class="field"><span>Email</span><input id="email" type="email" required autocomplete="email"></label>
-      <label class="field"><span>Password</span><input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
-      <button class="btn" id="submit">Sign in as admin</button>
+      <label class="field hidden" id="nameWrap">
+        <span>Full name</span>
+        <input id="name" autocomplete="name">
+      </label>
+
+      <label class="field">
+        <span>Email</span>
+        <input id="email" type="email" required autocomplete="email">
+      </label>
+
+      <label class="field" id="passwordWrap">
+        <span>Password</span>
+        <input id="password" type="password" minlength="6"
+               autocomplete="current-password">
+      </label>
+
+      <button class="btn" id="submit" type="submit">Sign in as admin</button>
     </form>
 
-    <p class="muted hidden" id="toggleRow" style="text-align:center;margin-bottom:0">
-      <span id="toggleText">No account?</span> <button class="link" id="toggle" type="button">Create one</button>
+    <p class="muted hidden" id="toggleRow"
+       style="text-align:center;margin-bottom:0">
+      <span id="toggleText">No account?</span>
+      <button class="link" id="toggle" type="button">Create one</button>
     </p>
-    <p class="muted" id="staffNote" style="text-align:center;margin-bottom:0;font-size:.85rem">
+
+    <p class="muted" id="staffNote"
+       style="text-align:center;margin-bottom:0;font-size:.85rem">
       Admin and teacher accounts are created by the school administrator.
     </p>
   </div>
@@ -38,72 +56,179 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase.js"></script>
   <script src="assets/js/auth.js"></script>
+
   <script>
     const $ = id => document.getElementById(id);
-    let signup = false, role = 'admin';
 
-    // Already signed in? go straight to the dashboard.
-    Auth.session().then(s => { if (s) location.href = 'dashboard.html'; });
+    let signup = false;
+    let role = 'admin';
 
-    function show(text, type) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + type; }
+    Auth.session().then(session => {
+      if (session) location.href = 'dashboard.html';
+    });
+
+    function show(message, type) {
+      const box = $('msg');
+      box.textContent = message;
+      box.className = 'msg ' + type;
+    }
 
     function setMode(isSignup) {
       signup = isSignup;
+
       $('nameWrap').classList.toggle('hidden', !signup);
-      $('submit').textContent = signup ? 'Create ' + role + ' account' : 'Sign in as ' + role;
-      $('sub').textContent = signup ? 'Create your ' + role + ' account' : 'Choose your portal and sign in';
-      $('toggleText').textContent = signup ? 'Already registered?' : 'No account?';
+
+      // Teachers use email magic links, not passwords.
+      const passwordRequired = role !== 'teacher' || signup;
+      $('passwordWrap').classList.toggle('hidden', !passwordRequired);
+      $('password').required = passwordRequired;
+
+      $('submit').textContent = signup
+        ? 'Create ' + role + ' account'
+        : role === 'teacher'
+          ? 'Send login link'
+          : 'Sign in as ' + role;
+
+      $('sub').textContent = role === 'teacher' && !signup
+        ? 'Enter your registered teacher email to receive a login link'
+        : signup
+          ? 'Create your ' + role + ' account'
+          : 'Choose your portal and sign in';
+
+      $('toggleText').textContent = signup
+        ? 'Already registered?'
+        : 'No account?';
+
       $('toggle').textContent = signup ? 'Sign in' : 'Create one';
     }
 
-    document.querySelectorAll('#roleTabs .tab').forEach(t => t.onclick = () => {
-      document.querySelectorAll('#roleTabs .tab').forEach(x => x.classList.toggle('active', x === t));
-      role = t.dataset.r;
-      const canSignup = role === 'student' || role === 'parent';
-      $('toggleRow').classList.toggle('hidden', !canSignup);
-      $('staffNote').classList.toggle('hidden', canSignup);
-      $('msg').className = 'msg hidden';
-      setMode(false);
+    document.querySelectorAll('#roleTabs .tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('#roleTabs .tab').forEach(item => {
+          item.classList.toggle('active', item === tab);
+        });
+
+        role = tab.dataset.r;
+
+        const canSignup = role === 'student' || role === 'parent';
+
+        $('toggleRow').classList.toggle('hidden', !canSignup);
+        $('staffNote').classList.toggle('hidden', canSignup);
+        $('msg').className = 'msg hidden';
+
+        setMode(false);
+      };
     });
 
-    $('toggle').onclick = () => { setMode(!signup); $('msg').className = 'msg hidden'; };
+    $('toggle').onclick = () => {
+      setMode(!signup);
+      $('msg').className = 'msg hidden';
+    };
+
     setMode(false);
 
-    $('form').onsubmit = async e => {
-      e.preventDefault();
-      $('submit').disabled = true;
-      const email = $('email').value.trim(), pw = $('password').value;
+    $('form').onsubmit = async event => {
+      event.preventDefault();
 
-      if (signup) {
-        const { data, error } = await db.auth.signUp({
-          email, password: pw,
-          options: { data: { full_name: $('name').value.trim(), role } },
-        });
-        if (error) show(error.message, 'err');
-        else if (data.session) location.href = 'dashboard.html';
-        else show('Account created. Check your email to confirm, then sign in.', 'ok');
-      } else {
-        const { data, error } = await Auth.login(email, pw);
-        if (error) {
-          show(error.message, 'err');
-        } else {
-          const prof = await Auth.profile(data.user);
-          if (prof.role === 'admin') {
-            // Admins may enter any portal; the chosen tab becomes the starting view.
-            try {
-              if (role === 'admin') sessionStorage.removeItem('viewAs');
-              else sessionStorage.setItem('viewAs', role);
-            } catch (err) {}
-            location.href = 'dashboard.html';
-          } else if (prof.role === role) {
+      const button = $('submit');
+      button.disabled = true;
+
+      const email = $('email').value.trim();
+      const password = $('password').value;
+
+      try {
+        // TEACHER: passwordless email login.
+        if (role === 'teacher' && !signup) {
+          const redirectUrl =
+            window.location.origin + '/auth-callback.html?role=teacher';
+
+          const { error } = await db.auth.signInWithOtp({
+            email: email,
+            options: {
+              shouldCreateUser: false,
+              emailRedirectTo: redirectUrl
+            }
+          });
+
+          if (error) {
+            show(error.message, 'err');
+          } else {
+            show(
+              'Login link sent! Check your teacher email inbox and click the link to enter the dashboard.',
+              'ok'
+            );
+          }
+
+          return;
+        }
+
+        // STUDENT/PARENT SIGNUP.
+        if (signup) {
+          const { data, error } = await db.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                full_name: $('name').value.trim(),
+                role: role
+              }
+            }
+          });
+
+          if (error) {
+            show(error.message, 'err');
+          } else if (data.session) {
             location.href = 'dashboard.html';
           } else {
-            await db.auth.signOut();
-            show('This account is a "' + prof.role + '" account. Please use the ' + prof.role + ' tab.', 'err');
+            show(
+              'Account created. Check your email to confirm, then sign in.',
+              'ok'
+            );
           }
+
+          return;
         }
+
+        // ADMIN/STUDENT/PARENT: normal password login.
+        const { data, error } = await Auth.login(email, password);
+
+        if (error) {
+          show(error.message, 'err');
+          return;
+        }
+
+        const profile = await Auth.profile(data.user);
+
+        if (profile.role === 'admin') {
+          try {
+            if (role === 'admin') {
+              sessionStorage.removeItem('viewAs');
+            } else {
+              sessionStorage.setItem('viewAs', role);
+            }
+          } catch (err) {}
+
+          location.href = 'dashboard.html';
+
+        } else if (profile.role === role) {
+          location.href = 'dashboard.html';
+
+        } else {
+          await db.auth.signOut();
+
+          show(
+            'This account is a "' + profile.role +
+            '" account. Please use the ' + profile.role + ' tab.',
+            'err'
+          );
+        }
+
+      } catch (error) {
+        show(error.message || 'Something went wrong. Please try again.', 'err');
+
+      } finally {
+        button.disabled = false;
       }
-      $('submit').disabled = false;
     };
   </script>
 </body>
