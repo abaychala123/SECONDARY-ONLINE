@@ -1,0 +1,261 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | School Management System</title>
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6fb;
+      color: #263247;
+    }
+
+    .header {
+      background: #172554;
+      color: white;
+      padding: 18px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header h2 {
+      margin: 0;
+    }
+
+    .logout {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    .welcome {
+      margin-bottom: 25px;
+    }
+
+    .welcome h1 {
+      margin-bottom: 8px;
+      color: #172554;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #172554;
+    }
+
+    .card p {
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .card a {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 15px;
+      background: #2563eb;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+
+    .card a:hover {
+      background: #1d4ed8;
+    }
+
+    .notice {
+      margin-top: 25px;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 15px;
+      border-radius: 6px;
+    }
+
+    #message {
+      margin-top: 20px;
+      color: #dc2626;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <h2>School Management System</h2>
+    <button class="logout" id="logoutBtn">Logout</button>
+  </header>
+
+  <main class="container">
+
+    <section class="welcome">
+      <h1>Administrator Dashboard</h1>
+      <p>Welcome, <strong id="adminName">Administrator</strong>!</p>
+      <p>Manage students, teachers, learning materials, quizzes and school activities.</p>
+    </section>
+
+    <section class="cards">
+
+      <div class="card">
+        <h3>👨‍🏫 Teachers</h3>
+        <p>Register and manage school teachers.</p>
+        <a href="teachers.html">Manage Teachers</a>
+      </div>
+
+      <div class="card">
+        <h3>👨‍🎓 Students</h3>
+        <p>View and manage student information.</p>
+        <a href="students.html">Manage Students</a>
+      </div>
+
+      <div class="card">
+        <h3>📚 Learning Materials</h3>
+        <p>Upload and manage PDF, Word and PowerPoint files.</p>
+        <a href="upload-materials.html">Upload Materials</a>
+      </div>
+
+      <div class="card">
+        <h3>📝 Quizzes</h3>
+        <p>Upload quizzes for students to take online.</p>
+        <a href="upload-quiz.html">Upload Quiz</a>
+      </div>
+
+      <div class="card">
+        <h3>📖 All Materials</h3>
+        <p>View available learning materials.</p>
+        <a href="materials.html">View Materials</a>
+      </div>
+
+      <div class="card">
+        <h3>📊 Results</h3>
+        <p>View student quiz results and performance.</p>
+        <a href="results.html">View Results</a>
+      </div>
+
+      <div class="card">
+        <h3>🏫 Classes</h3>
+        <p>Manage school classes and grade levels.</p>
+        <a href="classes.html">Manage Classes</a>
+      </div>
+
+      <div class="card">
+        <h3>📢 Announcements</h3>
+        <p>Share important information with the school.</p>
+        <a href="announcements.html">Announcements</a>
+      </div>
+
+    </section>
+
+    <div class="notice">
+      <strong>Administrator responsibilities</strong>
+      <p>
+        Manage users, assign teachers and students, upload learning
+        materials, publish quizzes and monitor student performance.
+      </p>
+    </div>
+
+    <p id="message"></p>
+
+  </main>
+
+  <!-- Supabase library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Existing project JavaScript files -->
+  <script src="assets/js/supabase.js"></script>
+  <script src="assets/js/auth.js"></script>
+
+  <script>
+    async function checkAdmin() {
+      const message = document.getElementById("message");
+
+      try {
+        if (typeof db === "undefined") {
+          throw new Error("Supabase connection was not found.");
+        }
+
+        const { data, error } = await db.auth.getSession();
+
+        if (error) throw error;
+
+        const user = data.session?.user;
+
+        if (!user) {
+          window.location.href = "index.html";
+          return;
+        }
+
+        if (typeof Auth === "undefined" ||
+            typeof Auth.profile !== "function") {
+          throw new Error("Auth profile function was not found.");
+        }
+
+        const profile = await Auth.profile(user);
+
+        if (!profile || profile.role !== "admin") {
+          message.textContent =
+            "Access denied. This page is only for administrators.";
+          return;
+        }
+
+        document.getElementById("adminName").textContent =
+          profile.full_name || user.email || "Administrator";
+
+      } catch (error) {
+        console.error(error);
+        message.textContent = error.message ||
+          "Unable to verify administrator account.";
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        const { error } = await db.auth.signOut();
+
+        if (error) throw error;
+
+        window.location.href = "index.html";
+      } catch (error) {
+        alert("Logout failed: " + error.message);
+      }
+    });
+
+    checkAdmin();
+  </script>
+
+</body>
+</html>

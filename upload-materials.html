@@ -1,0 +1,354 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Learning Materials</title>
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <style>
+    .upload-container {
+      max-width: 750px;
+      margin: 30px auto;
+      padding: 25px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.08);
+    }
+
+    .upload-container h2 {
+      margin-bottom: 10px;
+    }
+
+    .upload-container p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 7px;
+      font-weight: bold;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      box-sizing: border-box;
+    }
+
+    .upload-button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 7px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .upload-button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .file-list {
+      margin-top: 30px;
+    }
+
+    .file-item {
+      padding: 15px;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    .file-item a {
+      color: #2563eb;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="content">
+  <div class="upload-container">
+
+    <h2>Upload Learning Materials</h2>
+    <p>Upload notes, textbooks, assignments, and other learning files for students.</p>
+
+    <form id="uploadForm">
+
+      <div class="form-group">
+        <label for="title">Material Title</label>
+        <input
+          type="text"
+          id="title"
+          placeholder="Example: Chapter 1 - Introduction to Biology"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="subject">Subject</label>
+        <select id="subject" required>
+          <option value="">Select Subject</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="class">Class</label>
+        <select id="class" required>
+          <option value="">Select Class</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea
+          id="description"
+          rows="4"
+          placeholder="Write a short description..."
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="file">Choose File</label>
+        <input
+          type="file"
+          id="file"
+          accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png"
+          required
+        >
+      </div>
+
+      <button type="submit" class="upload-button" id="uploadButton">
+        Upload Material
+      </button>
+
+      <div id="message" class="message"></div>
+
+    </form>
+
+    <div class="file-list">
+      <h3>Uploaded Materials</h3>
+      <div id="materialsList">Loading materials...</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js"></script>
+
+<script>
+(async function () {
+  const profile = await Auth.guard();
+
+  if (!profile) return;
+
+  if (!['admin', 'teacher'].includes(profile.role)) {
+    alert('Only administrators and teachers can upload materials.');
+    location.href = 'dashboard.html';
+    return;
+  }
+
+  const BUCKET = 'learning-materials';
+
+  const form = document.getElementById('uploadForm');
+  const message = document.getElementById('message');
+  const button = document.getElementById('uploadButton');
+
+  // Load subjects
+  async function loadSubjects() {
+    const { data, error } = await db
+      .from('subjects')
+      .select('id,name')
+      .order('name');
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    const select = document.getElementById('subject');
+
+    (data || []).forEach(subject => {
+      const option = document.createElement('option');
+      option.value = subject.id;
+      option.textContent = subject.name;
+      select.appendChild(option);
+    });
+  }
+
+  // Load classes
+  async function loadClasses() {
+    const { data, error } = await db
+      .from('classes')
+      .select('id,name')
+      .order('name');
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    const select = document.getElementById('class');
+
+    (data || []).forEach(item => {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.name;
+      select.appendChild(option);
+    });
+  }
+
+  // Upload material
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+
+    const title = document.getElementById('title').value.trim();
+    const subjectId = document.getElementById('subject').value;
+    const classId = document.getElementById('class').value;
+    const description = document.getElementById('description').value.trim();
+    const file = document.getElementById('file').files[0];
+
+    if (!file) {
+      message.textContent = 'Please select a file.';
+      return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+      message.textContent = 'File must be smaller than 20 MB.';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Uploading...';
+    message.textContent = '';
+
+    try {
+      const user = (await db.auth.getUser()).data.user;
+
+      if (!user) throw new Error('Please log in again.');
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `${user.id}/${Date.now()}_${safeName}`;
+
+      // Upload file to Supabase Storage
+      const { error: storageError } = await db.storage
+        .from(BUCKET)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (storageError) throw storageError;
+
+      // Get public file URL
+      const { data: urlData } = db.storage
+        .from(BUCKET)
+        .getPublicUrl(filePath);
+
+      // Save material information in database
+      const { error: databaseError } = await db
+        .from('materials')
+        .insert({
+          title: title,
+          subject_id: subjectId,
+          class_id: classId,
+          description: description,
+          file_url: urlData.publicUrl
+        });
+
+      if (databaseError) {
+        await db.storage.from(BUCKET).remove([filePath]);
+        throw databaseError;
+      }
+
+      message.style.color = 'green';
+      message.textContent = 'Material uploaded successfully!';
+
+      form.reset();
+      await loadMaterials();
+
+    } catch (error) {
+      console.error('Upload error:', error);
+      message.style.color = 'red';
+      message.textContent = error.message || 'Upload failed.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Upload Material';
+    }
+  });
+
+  // Display uploaded materials
+  async function loadMaterials() {
+    const list = document.getElementById('materialsList');
+
+    const { data, error } = await db
+      .from('materials')
+      .select('id,title,file_url,description,created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      list.textContent = 'Could not load materials: ' + error.message;
+      return;
+    }
+
+    list.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      list.textContent = 'No materials uploaded yet.';
+      return;
+    }
+
+    data.forEach(material => {
+      const item = document.createElement('div');
+      item.className = 'file-item';
+
+      const heading = document.createElement('h4');
+      heading.textContent = material.title;
+
+      const description = document.createElement('p');
+      description.textContent = material.description || '';
+
+      const link = document.createElement('a');
+      link.href = material.file_url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open / Read File';
+
+      item.append(heading, description, link);
+      list.appendChild(item);
+    });
+  }
+
+  await Promise.all([loadSubjects(), loadClasses()]);
+  await loadMaterials();
+
+})();
+</script>
+
+</body>
+</html>
