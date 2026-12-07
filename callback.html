@@ -1,57 +1,103 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Verifying login · School MS</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Verifying Login · School MS</title>
+
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
+
 <body class="auth-page">
-  <div class="auth-card">
-    <h1>🏫 School MS</h1>
-    <p id="status" class="muted">Verifying your login link...</p>
-  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js"></script>
-  <script src="assets/js/auth.js"></script>
+    <div class="auth-card">
 
-  <script>
-    async function verifyTeacher() {
-      const status = document.getElementById('status');
+        <h1>🏫 School MS</h1>
 
-      try {
-        // Allow Supabase to process the magic-link callback.
-        const { data, error } = await db.auth.getSession();
+        <p id="status" class="muted">
+            Verifying your teacher login...
+        </p>
 
-        if (error) throw error;
+        <p id="loginLink" class="hidden">
+            <a href="login.html">Return to login page</a>
+        </p>
 
-        if (!data.session) {
-          throw new Error(
-            'Login link is invalid or expired. Return to the login page and request a new link.'
-          );
+    </div>
+
+    <!-- Supabase Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Project JavaScript -->
+    <script src="assets/js/supabase.js"></script>
+    <script src="assets/js/auth.js"></script>
+
+    <script>
+        async function verifyTeacher() {
+
+            const status = document.getElementById('status');
+            const loginLink = document.getElementById('loginLink');
+
+            try {
+
+                // Get the Supabase login session
+                const { data, error } = await db.auth.getSession();
+
+                if (error) {
+                    throw error;
+                }
+
+                // Check whether login was successful
+                if (!data.session) {
+
+                    throw new Error(
+                        'Your login link is invalid or expired. Please return to the login page and request a new link.'
+                    );
+
+                }
+
+                // Get the logged-in user's profile
+                const profile = await Auth.profile(data.session.user);
+
+                // Verify teacher role
+                if (profile.role !== 'teacher') {
+
+                    await db.auth.signOut();
+
+                    throw new Error(
+                        'This account is not registered as a teacher. Please contact your school administrator.'
+                    );
+
+                }
+
+                // Teacher login successful
+                status.textContent = 'Login successful! Opening teacher dashboard...';
+
+                status.className = 'msg ok';
+
+                // Open teacher dashboard
+                location.replace('teacher-dashboard.html');
+
+            } catch (error) {
+
+                console.error('Teacher login verification error:', error);
+
+                status.textContent =
+                    error.message || 'Unable to verify your login.';
+
+                status.className = 'msg err';
+
+                loginLink.classList.remove('hidden');
+
+            }
+
         }
 
-        const profile = await Auth.profile(data.session.user);
+        // Start verification
+        verifyTeacher();
 
-        if (profile.role !== 'teacher') {
-          await db.auth.signOut();
-          throw new Error(
-            'This email does not belong to a teacher account. Please contact your school administrator.'
-          );
-        }
+    </script>
 
-        location.replace('dashboard.html');
-
-      } catch (error) {
-        status.textContent = error.message || 'Unable to verify your login.';
-        status.className = 'msg err';
-      }
-    }
-
-    verifyTeacher();
-  </script>
 </body>
 </html>

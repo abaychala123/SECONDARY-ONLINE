@@ -199,19 +199,33 @@
 
         const profile = await Auth.profile(data.user);
 
-        if (profile.role === 'admin') {
-          try {
-            if (role === 'admin') {
-              sessionStorage.removeItem('viewAs');
-            } else {
-              sessionStorage.setItem('viewAs', role);
-            }
-          } catch (err) {}
+        
+if (profile.role === 'admin') {
+    try {
+        if (role === 'admin') {
+            sessionStorage.removeItem('viewAs');
+        } else {
+            sessionStorage.setItem('viewAs', role);
+        }
+    } catch (err) {}
 
-          location.href = 'dashboard.html';
+    location.href = role === 'admin'
+        ? 'admin-dashboard.html'
+        : role === 'teacher'
+            ? 'teacher-dashboard.html'
+            : role === 'student'
+                ? 'student-dashboard.html'
+                : 'parent-dashboard.html';
 
-        } else if (profile.role === role) {
-          location.href = 'dashboard.html';
+} else if (profile.role === role) {
+
+    location.href = role === 'teacher'
+        ? 'teacher-dashboard.html'
+        : role === 'student'
+            ? 'student-dashboard.html'
+            : role === 'parent'
+                ? 'parent-dashboard.html'
+                : 'admin-dashboard.html';
 
         } else {
           await db.auth.signOut();
