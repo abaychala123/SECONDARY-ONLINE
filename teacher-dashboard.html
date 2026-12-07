@@ -1,0 +1,143 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard | School MS</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .welcome {
+            padding: 25px;
+            border-radius: 12px;
+            background: linear-gradient(120deg,#155b46,#24966d);
+            color: white;
+            margin-bottom: 25px;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+            gap: 20px;
+        }
+        .dashboard-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+            color: #243247;
+        }
+        .dashboard-card h3 { margin-top: 0; }
+        .dashboard-card a {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 16px;
+            background: #16815d;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+        .topbar {
+            padding: 18px 5%;
+            background: #104b3b;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .topbar a { color: white; text-decoration: none; }
+        .logout {
+            background: #d94343;
+            padding: 9px 15px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <h2>School Management System</h2>
+    <nav>
+        <a href="index.html">Home</a>
+        &nbsp;&nbsp;
+        <a href="login.html" class="logout">Logout</a>
+    </nav>
+</header>
+
+<main class="dashboard-container">
+
+    <section class="welcome">
+        <h1>Welcome, Teacher!</h1>
+        <p>Manage your classes, students and learning activities.</p>
+        <p>Upload educational resources and assess student performance.</p>
+    </section>
+
+    <section class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <h3>👤 My Profile</h3>
+            <p>View your personal and professional information.</p>
+            <a href="teacher-profile.html">My Profile</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>👨‍🎓 Manage Students</h3>
+            <p>View students and their academic information.</p>
+            <a href="students.html">View Students</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📚 Upload Materials</h3>
+            <p>Upload PDF, Word and other learning materials for students.</p>
+            <a href="upload-materials.html">Upload Materials</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📝 Upload Quiz</h3>
+            <p>Create and publish quizzes for students to take online.</p>
+            <a href="upload-quiz.html">Upload Quiz</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📅 Attendance Management</h3>
+            <p>Record and manage student attendance.</p>
+            <a href="attendance.html">Manage Attendance</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📊 Examination Marks</h3>
+            <p>Enter assessment and examination marks.</p>
+            <a href="marks.html">Enter Marks</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>🏫 My Classes</h3>
+            <p>View your assigned classes and sections.</p>
+            <a href="classes.html">View Classes</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📢 Announcements</h3>
+            <p>View and manage educational announcements.</p>
+            <a href="announcements.html">Announcements</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📈 Student Results</h3>
+            <p>Review student performance and examination results.</p>
+            <a href="results.html">View Results</a>
+        </div>
+
+    </section>
+</main>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
