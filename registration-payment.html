@@ -1,0 +1,333 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration Payment | School MS</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <style>
+        body {
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+            padding: 25px;
+        }
+
+        .payment-container {
+            max-width: 650px;
+            margin: 30px auto;
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.08);
+        }
+
+        h1 { text-align: center; }
+
+        .fee {
+            text-align: center;
+            color: #15803d;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .bank-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 7px;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+
+<body>
+
+<div class="payment-container">
+
+    <h1>Student Registration Payment</h1>
+
+    <p>Student Account Number:</p>
+    <strong id="studentNumber">Loading...</strong>
+
+    <div class="fee">300 ETB</div>
+
+    <p>Transfer the registration fee to one of the official school bank accounts.</p>
+
+    <label for="bank">Select Bank</label>
+    <select id="bank" required>
+        <option value="">Loading bank accounts...</option>
+    </select>
+
+    <div id="bankDetails" class="bank-card hidden"></div>
+
+    <form id="paymentForm">
+
+        <label for="reference">Transaction Reference Number</label>
+        <input
+            id="reference"
+            type="text"
+            maxlength="120"
+            required
+            placeholder="Enter your bank transaction reference"
+        >
+
+        <label for="receipt">Upload Payment Receipt</label>
+        <input
+            id="receipt"
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf"
+            required
+        >
+
+        <button type="submit" id="submitButton">
+            Submit Payment
+        </button>
+
+    </form>
+
+    <div id="message" class="hidden"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+
+<script>
+const BUCKET = 'payment-receipts';
+const FEE = 300;
+
+const bankSelect = document.getElementById('bank');
+const bankDetails = document.getElementById('bankDetails');
+const message = document.getElementById('message');
+const submitButton = document.getElementById('submitButton');
+
+let currentUser = null;
+let bankAccounts = [];
+
+function showMessage(text, success = false) {
+    message.textContent = text;
+    message.classList.remove('hidden');
+    message.style.background = success ? '#dcfce7' : '#fee2e2';
+    message.style.color = success ? '#166534' : '#991b1b';
+}
+
+async function initializePage() {
+    try {
+        const { data, error } = await db.auth.getSession();
+        if (error) throw error;
+
+        if (!data.session) {
+            location.href = 'index.html';
+            return;
+        }
+
+        currentUser = data.session.user;
+
+        const profile = await Auth.profile(currentUser);
+
+        if (profile.role !== 'student') {
+            throw new Error('Only student accounts can submit registration payments.');
+        }
+
+        // Load the student's admission number, if assigned.
+        const { data: student, error: studentError } = await db
+            .from('students')
+            .select('admission_no')
+            .eq('email', profile.email)
+            .maybeSingle();
+
+        if (studentError) throw studentError;
+
+        document.getElementById('studentNumber').textContent =
+            student?.admission_no || 'Not assigned yet';
+
+        // Load active school bank accounts.
+        const { data: accounts, error: bankError } = await db
+            .from('bank_payment_accounts')
+            .select('id, bank_name, account_name, account_number')
+            .eq('is_active', true);
+
+        if (bankError) throw bankError;
+
+        bankAccounts = accounts || [];
+
+        bankSelect.innerHTML = '<option value="">Choose a bank</option>';
+
+        bankAccounts.forEach(account => {
+            const option = document.createElement('option');
+            option.value = account.id;
+            option.textContent = account.bank_name;
+            bankSelect.appendChild(option);
+        });
+
+        if (bankAccounts.length === 0) {
+            showMessage('No active bank accounts are available. Contact the administrator.');
+        }
+
+    } catch (error) {
+        showMessage(error.message || 'Unable to load payment page.');
+        submitButton.disabled = true;
+    }
+}
+
+bankSelect.addEventListener('change', () => {
+    const account = bankAccounts.find(
+        item => item.id === bankSelect.value
+    );
+
+    bankDetails.replaceChildren();
+
+    if (!account) {
+        bankDetails.classList.add('hidden');
+        return;
+    }
+
+    const title = document.createElement('strong');
+    title.textContent = account.bank_name;
+
+    const name = document.createElement('p');
+    name.textContent = 'Account holder: ' + account.account_name;
+
+    const number = document.createElement('p');
+    number.textContent = 'Account number: ' + account.account_number;
+
+    const amount = document.createElement('p');
+    amount.textContent = 'Amount to transfer: 300 ETB';
+
+    bankDetails.append(title, name, number, amount);
+    bankDetails.classList.remove('hidden');
+});
+
+document.getElementById('paymentForm').addEventListener('submit', async event => {
+    event.preventDefault();
+
+    if (!currentUser) return;
+
+    const accountId = bankSelect.value;
+    const reference = document.getElementById('reference').value.trim();
+    const file = document.getElementById('receipt').files[0];
+
+    if (!accountId || !reference || !file) {
+        showMessage('Please complete all payment fields.');
+        return;
+    }
+
+    const account = bankAccounts.find(item => item.id === accountId);
+
+    if (!account) {
+        showMessage('Please select a valid bank account.');
+        return;
+    }
+
+    const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'application/pdf'
+    ];
+
+    if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+        showMessage('Upload a JPG, PNG or PDF file up to 5 MB.');
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = 'Submitting...';
+
+    let uploadedPath = null;
+
+    try {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const filePath =
+            currentUser.id + '/' + Date.now() + '_' + safeName;
+
+        const { error: uploadError } = await db.storage
+            .from(BUCKET)
+            .upload(filePath, file, { upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        uploadedPath = filePath;
+
+        const { error: insertError } = await db
+            .from('registration_payments')
+            .insert({
+                user_id: currentUser.id,
+                amount: FEE,
+                currency: 'ETB',
+                bank_account_id: accountId,
+                transaction_reference: reference,
+                receipt_path: filePath,
+                status: 'pending'
+            });
+
+        if (insertError) throw insertError;
+
+        showMessage(
+            'Payment submitted successfully. Your registration is awaiting administrator verification.',
+            true
+        );
+
+        document.getElementById('paymentForm').reset();
+        bankDetails.classList.add('hidden');
+
+    } catch (error) {
+        if (uploadedPath) {
+            await db.storage.from(BUCKET).remove([uploadedPath]);
+        }
+
+        showMessage(error.message || 'Payment submission failed.');
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Submit Payment';
+    }
+});
+
+initializePage();
+</script>
+
+</body>
+</html>
