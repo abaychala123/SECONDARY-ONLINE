@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,137 +6,244 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Teacher Dashboard | School MS</title>
     <link rel="stylesheet" href="assets/css/style.css">
+
     <style>
-        .dashboard-container {
-            max-width: 1200px;
-            margin: 30px auto;
-            padding: 20px;
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
         }
-        .welcome {
-            padding: 25px;
-            border-radius: 12px;
-            background: linear-gradient(120deg,#155b46,#24966d);
-            color: white;
-            margin-bottom: 25px;
-        }
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-            gap: 20px;
-        }
-        .dashboard-card {
-            background: white;
-            padding: 24px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000012;
-            color: #243247;
-        }
-        .dashboard-card h3 { margin-top: 0; }
-        .dashboard-card a {
-            display: inline-block;
-            margin-top: 12px;
-            padding: 10px 16px;
-            background: #16815d;
-            color: white;
-            border-radius: 6px;
-            text-decoration: none;
-        }
+
         .topbar {
-            padding: 18px 5%;
-            background: #104b3b;
+            background: #087f5b;
             color: white;
+            padding: 20px 30px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
         }
-        .topbar a { color: white; text-decoration: none; }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 23px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .card h3 {
+            margin-top: 0;
+        }
+
+        .card a {
+            display: inline-block;
+            margin-top: 10px;
+            background: #087f5b;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .card a:hover {
+            background: #065f46;
+        }
+
         .logout {
-            background: #d94343;
-            padding: 9px 15px;
-            border-radius: 6px;
+            background: #dc2626;
+            color: white;
+            border: 0;
+            padding: 10px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        #status {
+            color: #64748b;
         }
     </style>
 </head>
+
 <body>
 
 <header class="topbar">
-    <h2>School Management System</h2>
-    <nav>
-        <a href="index.html">Home</a>
-        &nbsp;&nbsp;
-        <a href="login.html" class="logout">Logout</a>
-    </nav>
+    <h1>🏫 Teacher Dashboard</h1>
+    <button class="logout" id="logoutBtn">Logout</button>
 </header>
 
-<main class="dashboard-container">
+<main class="container">
 
     <section class="welcome">
-        <h1>Welcome, Teacher!</h1>
-        <p>Manage your classes, students and learning activities.</p>
-        <p>Upload educational resources and assess student performance.</p>
+        <h2>Welcome, <span id="teacherName">Teacher</span>!</h2>
+        <p>Manage your lessons, learning materials and student quizzes.</p>
+        <p id="status">Checking your account...</p>
     </section>
 
-    <section class="dashboard-grid">
+    <section class="grid">
 
-        <div class="dashboard-card">
+        <div class="card">
             <h3>👤 My Profile</h3>
             <p>View your personal and professional information.</p>
             <a href="teacher-profile.html">My Profile</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>👨‍🎓 Manage Students</h3>
-            <p>View students and their academic information.</p>
-            <a href="students.html">View Students</a>
-        </div>
-
-        <div class="dashboard-card">
-            <h3>📚 Upload Materials</h3>
-            <p>Upload PDF, Word and other learning materials for students.</p>
+        <div class="card">
+            <h3>📤 Upload Learning Materials</h3>
+            <p>Upload PDF, Word and PowerPoint learning files.</p>
             <a href="upload-materials.html">Upload Materials</a>
         </div>
 
-        <div class="dashboard-card">
+        <div class="card">
+            <h3>📚 Learning Materials</h3>
+            <p>View and manage your uploaded materials.</p>
+            <a href="materials.html">View Materials</a>
+        </div>
+
+        <div class="card">
             <h3>📝 Upload Quiz</h3>
-            <p>Create and publish quizzes for students to take online.</p>
+            <p>Upload quiz questions from a CSV file.</p>
             <a href="upload-quiz.html">Upload Quiz</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📅 Attendance Management</h3>
+        <div class="card">
+            <h3>📋 Manage Quizzes</h3>
+            <p>View and manage available quizzes.</p>
+            <a href="quizzes.html">Manage Quizzes</a>
+        </div>
+
+        <div class="card">
+            <h3>👨‍🎓 Manage Students</h3>
+            <p>View student academic information.</p>
+            <a href="students.html">View Students</a>
+        </div>
+
+        <div class="card">
+            <h3>📅 Attendance</h3>
             <p>Record and manage student attendance.</p>
             <a href="attendance.html">Manage Attendance</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📊 Examination Marks</h3>
-            <p>Enter assessment and examination marks.</p>
-            <a href="marks.html">Enter Marks</a>
+        <div class="card">
+            <h3>📊 Student Results</h3>
+            <p>Check student scores and performance.</p>
+            <a href="results.html">View Results</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>🏫 My Classes</h3>
-            <p>View your assigned classes and sections.</p>
-            <a href="classes.html">View Classes</a>
+        <div class="card">
+            <h3>📖 Lessons</h3>
+            <p>Manage your subject lessons.</p>
+            <a href="lessons.html">Manage Lessons</a>
         </div>
 
-        <div class="dashboard-card">
+        <div class="card">
+            <h3>📝 Assignments</h3>
+            <p>Manage student assignments.</p>
+            <a href="assignments.html">Assignments</a>
+        </div>
+
+        <div class="card">
             <h3>📢 Announcements</h3>
-            <p>View and manage educational announcements.</p>
+            <p>Read school announcements.</p>
             <a href="announcements.html">Announcements</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📈 Student Results</h3>
-            <p>Review student performance and examination results.</p>
-            <a href="results.html">View Results</a>
+        <div class="card">
+            <h3>🏫 My Classes</h3>
+            <p>View your assigned classes.</p>
+            <a href="classes.html">View Classes</a>
         </div>
 
     </section>
 </main>
 
-<script src="assets/js/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+
+<script>
+async function checkTeacher() {
+    const status = document.getElementById("status");
+
+    try {
+        const { data, error } = await db.auth.getSession();
+
+        if (error) throw error;
+
+        if (!data.session) {
+            location.replace("login.html");
+            return;
+        }
+
+        const profile = await Auth.profile(data.session.user);
+
+        if (!profile) {
+            status.textContent =
+                "Your profile was not found. Please contact the administrator.";
+            return;
+        }
+
+        const role = String(profile.role || "")
+            .trim()
+            .toLowerCase();
+
+        if (role !== "teacher") {
+            status.textContent =
+                "Access denied. Your account role is: " + (role || "not assigned");
+            return;
+        }
+
+        document.getElementById("teacherName").textContent =
+            profile.full_name || profile.email || "Teacher";
+
+        status.textContent =
+            "Teacher account verified successfully.";
+
+    } catch (error) {
+        console.error("Teacher verification error:", error);
+        status.textContent =
+            "Error checking account: " + error.message;
+    }
+}
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        alert("Logout failed: " + error.message);
+        return;
+    }
+
+    location.replace("login.html");
+});
+
+checkTeacher();
+</script>
+
 </body>
 </html>

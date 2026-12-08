@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,131 +6,239 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard | School MS</title>
     <link rel="stylesheet" href="assets/css/style.css">
+
     <style>
-        .dashboard-container {
-            max-width: 1200px;
-            margin: 30px auto;
-            padding: 20px;
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
         }
-        .welcome {
-            padding: 25px;
-            border-radius: 12px;
-            background: linear-gradient(120deg,#173b70,#2876bd);
-            color: white;
-            margin-bottom: 25px;
-        }
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-            gap: 20px;
-        }
-        .dashboard-card {
-            background: white;
-            padding: 24px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px #00000012;
-            color: #243247;
-        }
-        .dashboard-card h3 { margin-top: 0; }
-        .dashboard-card a {
-            display: inline-block;
-            margin-top: 12px;
-            padding: 10px 16px;
-            background: #1769aa;
-            color: white;
-            border-radius: 6px;
-            text-decoration: none;
-        }
+
         .topbar {
-            padding: 18px 5%;
-            background: #102b50;
+            background: #174ea6;
             color: white;
+            padding: 20px 30px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
         }
-        .topbar a { color: white; text-decoration: none; }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 23px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .card h3 {
+            margin-top: 0;
+        }
+
+        .card a {
+            display: inline-block;
+            margin-top: 10px;
+            background: #174ea6;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .card a:hover {
+            background: #103b80;
+        }
+
         .logout {
-            background: #d94343;
-            padding: 9px 15px;
-            border-radius: 6px;
+            background: #dc2626;
+            color: white;
+            border: 0;
+            padding: 10px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        #status {
+            color: #64748b;
         }
     </style>
 </head>
+
 <body>
 
 <header class="topbar">
-    <h2>School Management System</h2>
-    <nav>
-        <a href="index.html">Home</a>
-        &nbsp;&nbsp;
-        <a href="login.html" class="logout">Logout</a>
-    </nav>
+    <h1>🎓 Student Dashboard</h1>
+    <button class="logout" id="logoutBtn">Logout</button>
 </header>
 
-<main class="dashboard-container">
+<main class="container">
 
     <section class="welcome">
-        <h1>Welcome, Student!</h1>
-        <p>Welcome to your student learning dashboard.</p>
-        <p>Access your academic information and learning resources.</p>
+        <h2>Welcome, <span id="studentName">Student</span>!</h2>
+        <p>Learn, read your materials, take quizzes and check your performance.</p>
+        <p id="status">Checking your account...</p>
     </section>
 
-    <section class="dashboard-grid">
+    <section class="grid">
 
-        <div class="dashboard-card">
+        <div class="card">
             <h3>👤 My Profile</h3>
             <p>View your personal and academic information.</p>
-            <a href="profile.html">View Profile</a>
+            <a href="profile.html">My Profile</a>
         </div>
 
-        <div class="dashboard-card">
+        <div class="card">
             <h3>📚 My Subjects</h3>
             <p>Access your subjects and course information.</p>
             <a href="subjects.html">View Subjects</a>
         </div>
 
-        <div class="dashboard-card">
+        <div class="card">
             <h3>📂 Learning Materials</h3>
             <p>Open and read files uploaded by your teachers.</p>
-            <a href="materials.html">Open Materials</a>
+            <a href="materials.html">Read Materials</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📝 Online Quizzes</h3>
-            <p>Take quizzes prepared by your teachers.</p>
+        <div class="card">
+            <h3>📝 Available Quizzes</h3>
+            <p>Take quizzes assigned to your class.</p>
             <a href="quizzes.html">Take Quiz</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📊 Examination Results</h3>
-            <p>View your examination marks, grades and averages.</p>
+        <div class="card">
+            <h3>📊 My Results</h3>
+            <p>Check your quiz scores and examination results.</p>
             <a href="results.html">View Results</a>
         </div>
 
-        <div class="dashboard-card">
+        <div class="card">
+            <h3>📖 Review Answers</h3>
+            <p>Understand your mistakes and read explanations.</p>
+            <a href="quiz-review.html">Review Answers</a>
+        </div>
+
+        <div class="card">
+            <h3>📋 Assignments</h3>
+            <p>View assignments given by your teachers.</p>
+            <a href="assignments.html">My Assignments</a>
+        </div>
+
+        <div class="card">
             <h3>📅 Attendance</h3>
             <p>Check your attendance records.</p>
             <a href="attendance.html">View Attendance</a>
         </div>
 
-        <div class="dashboard-card">
-            <h3>📄 Report Cards</h3>
-            <p>View your academic report cards.</p>
-            <a href="report-cards.html">View Reports</a>
-        </div>
-
-        <div class="dashboard-card">
+        <div class="card">
             <h3>📢 Announcements</h3>
             <p>Read important school announcements.</p>
-            <a href="announcements.html">Read Announcements</a>
+            <a href="announcements.html">Announcements</a>
+        </div>
+
+        <div class="card">
+            <h3>📅 Timetable</h3>
+            <p>View your class timetable.</p>
+            <a href="timetable.html">View Timetable</a>
+        </div>
+
+        <div class="card">
+            <h3>💬 Messages</h3>
+            <p>Communicate with your teachers and school.</p>
+            <a href="messages.html">Open Messages</a>
         </div>
 
     </section>
 </main>
 
-<script src="assets/js/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+
+<script>
+async function checkStudent() {
+    const status = document.getElementById("status");
+
+    try {
+        const { data, error } = await db.auth.getSession();
+
+        if (error) throw error;
+
+        if (!data.session) {
+            location.replace("login.html");
+            return;
+        }
+
+        const profile = await Auth.profile(data.session.user);
+
+        if (!profile) {
+            status.textContent =
+                "Your profile was not found. Please contact the administrator.";
+            return;
+        }
+
+        const role = String(profile.role || "")
+            .trim()
+            .toLowerCase();
+
+        if (role !== "student") {
+            status.textContent =
+                "Access denied. Your account role is: " +
+                (role || "not assigned");
+            return;
+        }
+
+        document.getElementById("studentName").textContent =
+            profile.full_name || profile.email || "Student";
+
+        status.textContent =
+            "Student account verified successfully.";
+
+    } catch (error) {
+        console.error("Student verification error:", error);
+        status.textContent =
+            "Error checking account: " + error.message;
+    }
+}
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        alert("Logout failed: " + error.message);
+        return;
+    }
+
+    location.replace("login.html");
+});
+
+checkStudent();
+</script>
+
 </body>
 </html>

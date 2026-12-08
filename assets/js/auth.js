@@ -10,7 +10,7 @@ const Auth = {
 
     ACCESS: {
 
-        // All authenticated users
+        // Pages available to all authenticated users
         'dashboard.html': ALL,
         'announcements.html': ALL,
         'messages.html': ALL,
@@ -29,7 +29,7 @@ const Auth = {
         'parents.html': ['admin', 'teacher'],
         'classes.html': ['admin', 'teacher'],
         'subjects.html': ['admin', 'teacher'],
-        'quizzes.html': ['admin', 'teacher'],
+        'quizzes.html': ['admin', 'teacher', 'student'],
         'upload-materials.html': ['admin', 'teacher'],
         'upload-quiz.html': ['admin', 'teacher'],
         'teacher-dashboard.html': ['admin', 'teacher'],
@@ -44,33 +44,22 @@ const Auth = {
 
         // Quiz results
         'quiz-results.html': ['admin', 'teacher', 'student'],
+        'quiz-review.html': ['admin', 'teacher', 'student'],
 
         // Parent pages
         'parent-dashboard.html': ['admin', 'parent']
-
     },
 
-    // ================================================
     // GET SESSION
-    // ================================================
-
     async session() {
-
         const { data, error } = await db.auth.getSession();
 
-        if (error) {
-            console.error('Session error:', error);
-            throw error;
-        }
+        if (error) throw error;
 
         return data.session;
-
     },
 
-    // ================================================
     // GET USER PROFILE
-    // ================================================
-
     async profile(user) {
 
         const { data, error } = await db
@@ -80,151 +69,97 @@ const Auth = {
             .maybeSingle();
 
         if (error) {
-
-            console.error('Profile error:', error.message);
-            console.error('Profile code:', error.code);
-            console.error('Profile details:', error.details);
-
+            console.error('Profile error:', error);
             throw error;
-
         }
 
         if (!data) {
-
             throw new Error(
                 'Profile not found. Check the public.profiles table.'
             );
-
         }
 
-        if (!ALL.includes(data.role)) {
+        const role = String(data.role || '')
+            .trim()
+            .toLowerCase();
 
-            throw new Error('Invalid account role: ' + data.role);
-
+        if (!ALL.includes(role)) {
+            throw new Error('Invalid account role: ' + role);
         }
 
         return {
-
             ...data,
-
+            role: role,
             email: data.email || user.email
-
         };
-
     },
 
-    // ================================================
     // LOGIN
-    // ================================================
-
     async login(email, password) {
 
-        const { data, error } = await db.auth.signInWithPassword({
-
+        return await db.auth.signInWithPassword({
             email: email.trim(),
-
             password: password
-
         });
-
-        if (error) {
-
-            console.error('Login error:', error.message);
-
-        }
-
-        return { data, error };
-
     },
 
-    // ================================================
     // REGISTER
-    // New accounts become students by default.
-    // Parent registration can explicitly request parent.
-    // ================================================
-
     async signup(email, password, fullName, role = 'student') {
 
         if (!['student', 'parent'].includes(role)) {
-
             return {
-
                 data: null,
-
                 error: new Error(
                     'Only student and parent self-registration is allowed.'
                 )
-
             };
-
         }
 
         return await db.auth.signUp({
-
             email: email.trim(),
-
             password: password,
-
             options: {
-
                 data: {
-
                     full_name: fullName,
-
                     role: role
-
                 }
-
             }
-
         });
-
     },
 
-    // ================================================
     // LOGOUT
-    // ================================================
-
     async logout() {
 
-        try {
-
-            sessionStorage.removeItem('viewAs');
-
-        } catch (e) {
-
-            console.error(e);
-
-        }
+        sessionStorage.removeItem('viewAs');
 
         const { error } = await db.auth.signOut();
 
-        if (error) {
+        if (error) throw error;
 
-            console.error('Logout error:', error);
-
-            throw error;
-
-        }
-
-        location.href = 'index.html';
-
+        location.replace('login.html');
     },
 
-    // ================================================
-    // ROLE-BASED PAGE PROTECTION
-    // ================================================
+    // GET DASHBOARD BY ROLE
+    dashboard(role) {
 
+        const pages = {
+            admin: 'admin-dashboard.html',
+            teacher: 'teacher-dashboard.html',
+            student: 'student-dashboard.html',
+            parent: 'parent-dashboard.html'
+        };
+
+        return pages[role] || 'login.html';
+    },
+
+    // ROLE-BASED PAGE PROTECTION
     async guard() {
 
         const s = await this.session();
 
         if (!s) {
-
-            location.href = 'index.html';
-
+            location.replace('login.html');
             return null;
-
         }
 
         const p = await this.profile(s.user);
@@ -232,29 +167,14 @@ const Auth = {
         // Preserve actual database role
         p.realRole = p.role;
 
-        // Admin can switch portal views
+        // Allow administrator to switch portal views
         if (p.realRole === 'admin') {
 
-            let view = null;
+            const view = sessionStorage.getItem('viewAs');
 
-            try {
-
-                view = sessionStorage.getItem('viewAs');
-
-            } catch (e) {
-
-                console.error(e);
-
-            }
-
-            if (
-                ['teacher', 'student', 'parent'].includes(view)
-            ) {
-
+            if (['teacher', 'student', 'parent'].includes(view)) {
                 p.role = view;
-
             }
-
         }
 
         const page =
@@ -264,16 +184,13 @@ const Auth = {
 
         if (allowed && !allowed.includes(p.role)) {
 
-            alert('You are not authorized to access this page.');
+            alert('Access denied. Your account does not have permission.');
 
-            location.href = 'dashboard.html';
+            location.replace(this.dashboard(p.realRole));
 
             return null;
-
         }
 
         return p;
-
     }
-
 };
