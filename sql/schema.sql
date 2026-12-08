@@ -1,10 +1,4 @@
--- ============================================================================
--- School Management System — COMPLETE schema (Supabase / Postgres)
--- Run the whole file once in: Supabase Dashboard > SQL Editor > New query > Run
--- Safe to re-run: every statement is idempotent.
--- Includes: tables, signup trigger fix, role helper, row-level security,
---           student / parent data scoping.
--- ============================================================================
+
 
 create extension if not exists "pgcrypto";
 
@@ -299,10 +293,3 @@ drop policy if exists "msg_send" on public.messages;
 create policy "msg_read" on public.messages for select to authenticated using (sender_id = auth.uid() or recipient_id = auth.uid());
 create policy "msg_send" on public.messages for insert to authenticated with check (sender_id = auth.uid());
 
--- ============================================================================
--- LAST STEP: make yourself admin.
--- 1) Authentication > Users > Add user  (tick "Auto Confirm User")
--- 2) Replace the email below, remove the leading "--", and run:
---
--- update public.profiles set role = 'admin' where email = 'you@example.com';
--- ============================================================================

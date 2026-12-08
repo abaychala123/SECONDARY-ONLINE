@@ -44,6 +44,10 @@
       cursor: pointer;
     }
 
+    .logout:hover {
+      background: #b91c1c;
+    }
+
     .container {
       max-width: 1200px;
       margin: 30px auto;
@@ -96,6 +100,18 @@
       background: #1d4ed8;
     }
 
+    .payment-card {
+      border-top: 4px solid #16a34a;
+    }
+
+    .payment-card a {
+      background: #16a34a;
+    }
+
+    .payment-card a:hover {
+      background: #15803d;
+    }
+
     .notice {
       margin-top: 25px;
       background: #eff6ff;
@@ -107,6 +123,16 @@
     #message {
       margin-top: 20px;
       color: #dc2626;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      .header {
+        padding: 15px;
+      }
     }
   </style>
 </head>
@@ -122,54 +148,80 @@
 
   <section class="welcome">
     <h1>Administrator Dashboard</h1>
-    <p>Welcome, <strong id="adminName">Administrator</strong>!</p>
-    <p>Manage students, teachers, learning materials, quizzes and school activities.</p>
+
+    <p>
+      Welcome, <strong id="adminName">Administrator</strong>!
+    </p>
+
+    <p>
+      Manage students, teachers, learning materials, quizzes,
+      registration payments and school activities.
+    </p>
   </section>
 
   <section class="cards">
 
+    <!-- Teachers -->
     <div class="card">
       <h3>👨‍🏫 Teachers</h3>
       <p>Register and manage school teachers.</p>
       <a href="teachers.html">Manage Teachers</a>
     </div>
 
+    <!-- Students -->
     <div class="card">
       <h3>👨‍🎓 Students</h3>
       <p>View and manage student information.</p>
       <a href="students.html">Manage Students</a>
     </div>
 
+    <!-- Registration Payments -->
+    <div class="card payment-card">
+      <h3>💳 Registration Payments</h3>
+      <p>
+        Review student registration payments, check bank
+        transaction references and receipts, and approve
+        or reject student payments.
+      </p>
+      <a href="admin-payments.html">Verify Student Payments</a>
+    </div>
+
+    <!-- Learning Materials -->
     <div class="card">
       <h3>📚 Learning Materials</h3>
       <p>Upload and manage PDF, Word and PowerPoint files.</p>
       <a href="upload-materials.html">Upload Materials</a>
     </div>
 
+    <!-- Quizzes -->
     <div class="card">
       <h3>📝 Quizzes</h3>
       <p>Upload quizzes for students to take online.</p>
       <a href="upload-quiz.html">Upload Quiz</a>
     </div>
 
+    <!-- All Materials -->
     <div class="card">
       <h3>📖 All Materials</h3>
       <p>View available learning materials.</p>
       <a href="materials.html">View Materials</a>
     </div>
 
+    <!-- Results -->
     <div class="card">
       <h3>📊 Results</h3>
       <p>View student quiz results and performance.</p>
       <a href="results.html">View Results</a>
     </div>
 
+    <!-- Classes -->
     <div class="card">
       <h3>🏫 Classes</h3>
       <p>Manage school classes and grade levels.</p>
       <a href="classes.html">Manage Classes</a>
     </div>
 
+    <!-- Announcements -->
     <div class="card">
       <h3>📢 Announcements</h3>
       <p>Share important information with the school.</p>
@@ -180,9 +232,11 @@
 
   <div class="notice">
     <strong>Administrator responsibilities</strong>
+
     <p>
-      Manage users, assign teachers and students, upload learning
-      materials, publish quizzes and monitor student performance.
+      Manage users, assign teachers and students, verify
+      registration payments, upload learning materials,
+      publish quizzes and monitor student performance.
     </p>
   </div>
 
@@ -229,6 +283,7 @@ async function checkAdmin() {
 
     // Only real administrators can enter this page.
     if (actualRole !== "admin") {
+
       alert("Access denied. Administrator account required.");
 
       const dashboards = {
@@ -260,11 +315,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 
   try {
 
-    const { error } = await db.auth.signOut();
-
-    if (error) throw error;
-
-    location.replace("index.html");
+    await Auth.logout();
 
   } catch (error) {
 

@@ -67,7 +67,7 @@
     let signup = false;
     let role = "admin";
 
-    // Send each user to their correct dashboard.
+    // Send users to the correct page.
     function dashboardFor(userRole) {
       const pages = {
         admin: "admin-dashboard.html",
@@ -79,36 +79,86 @@
       return pages[userRole] || "index.html";
     }
 
-    // Check whether a user is already logged in.
+    // Check whether the student's payment has been approved.
+    async function studentDestination(userId) {
+
+      const { data, error } = await db
+        .from("registration_payments")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("status", "paid")
+        .limit(1);
+
+      if (error) {
+        throw new Error(
+          "Could not check payment status: " + error.message
+        );
+      }
+
+      if (!data || data.length === 0) {
+        return "registration-payment.html";
+      }
+
+      return "student-dashboard.html";
+    }
+
+    // Select the correct destination for each user.
+    async function destinationFor(profile, userId) {
+
+      const actualRole = String(profile.role || "")
+        .trim()
+        .toLowerCase();
+
+      if (actualRole === "student") {
+        return await studentDestination(userId);
+      }
+
+      return dashboardFor(actualRole);
+    }
+
+    // Check existing login session.
     async function checkExistingSession() {
+
       try {
+
         const session = await Auth.session();
 
         if (session) {
-          const profile = await Auth.profile(session.user);
-          const actualRole = String(profile.role || "")
-            .trim()
-            .toLowerCase();
 
-          location.replace(dashboardFor(actualRole));
+          const profile = await Auth.profile(session.user);
+
+          const destination = await destinationFor(
+            profile,
+            session.user.id
+          );
+
+          location.replace(destination);
         }
+
       } catch (error) {
+
         console.error("Session check:", error);
+
+        show(error.message, "err");
       }
     }
 
+    // Display messages.
     function show(message, type) {
+
       const box = $("msg");
+
       box.textContent = message;
       box.className = "msg " + type;
     }
 
+    // Switch between registration and login.
     function setMode(isSignup) {
+
       signup = isSignup;
 
       $("nameWrap").classList.toggle("hidden", !signup);
 
-      // Teachers sign in using an email login link.
       const passwordRequired = role !== "teacher" || signup;
 
       $("passwordWrap").classList.toggle(
@@ -140,7 +190,9 @@
 
     // Change selected portal.
     document.querySelectorAll("#roleTabs .tab").forEach(tab => {
+
       tab.addEventListener("click", () => {
+
         document.querySelectorAll("#roleTabs .tab").forEach(item => {
           item.classList.toggle("active", item === tab);
         });
@@ -151,35 +203,44 @@
           role === "student" || role === "parent";
 
         $("toggleRow").classList.toggle("hidden", !canSignup);
+
         $("staffNote").classList.toggle("hidden", canSignup);
+
         $("msg").className = "msg hidden";
 
         setMode(false);
       });
+
     });
 
     // Switch between sign-in and registration.
     $("toggle").addEventListener("click", () => {
+
       setMode(!signup);
+
       $("msg").className = "msg hidden";
     });
 
-    // Login form.
+    // Submit login or registration form.
     $("form").addEventListener("submit", async event => {
+
       event.preventDefault();
 
       const button = $("submit");
+
       button.disabled = true;
 
       const email = $("email").value.trim();
+
       const password = $("password").value;
 
       try {
 
-        // Only students and parents can register themselves.
+        // STUDENT AND PARENT REGISTRATION
         if (signup) {
 
           if (!["student", "parent"].includes(role)) {
+
             throw new Error(
               "Only students and parents can register here."
             );
@@ -201,51 +262,69 @@
           if (error) throw error;
 
           if (data.session) {
+
             const profile = await Auth.profile(data.user);
 
             if (profile.role !== role) {
+
               await db.auth.signOut();
+
               throw new Error(
                 "Your account role does not match the selected portal."
               );
             }
 
-            location.replace(dashboardFor(profile.role));
+            if (role === "student") {
+
+              // Student must pay before dashboard access.
+              location.replace("registration-payment.html");
+
+            } else {
+
+              location.replace(dashboardFor(profile.role));
+            }
+
           } else {
+
             show(
-              "Account created. Check your email to confirm your account, then sign in.",
+              "Account created successfully. Please confirm your email. Then log in to continue to registration payment.",
               "ok"
             );
+
+            setMode(false);
           }
 
           return;
         }
 
-        // Teacher passwordless email login.
+        // TEACHER EMAIL LOGIN
         if (role === "teacher") {
 
           const callbackUrl =
             new URL("callback.html", window.location.href).href;
 
           const { error } = await db.auth.signInWithOtp({
+
             email: email,
+
             options: {
               shouldCreateUser: false,
               emailRedirectTo: callbackUrl
             }
+
           });
 
           if (error) throw error;
 
           show(
-            "Login link sent! Check your teacher email inbox and click the link to enter your dashboard.",
+            "Login link sent! Check your teacher email inbox.",
             "ok"
           );
 
           return;
         }
 
-        // Admin, student and parent password login.
+        // ADMIN, STUDENT AND PARENT LOGIN
         const { data, error } = await Auth.login(
           email,
           password
@@ -259,8 +338,9 @@
           .trim()
           .toLowerCase();
 
-        // Check the actual role saved in Supabase.
+        // Verify the actual account role.
         if (actualRole !== role) {
+
           await db.auth.signOut();
 
           show(
@@ -272,10 +352,16 @@
           return;
         }
 
-        // Redirect to the correct dashboard.
-        location.replace(dashboardFor(actualRole));
+        // Check payment before allowing student dashboard access.
+        const destination = await destinationFor(
+          profile,
+          data.user.id
+        );
+
+        location.replace(destination);
 
       } catch (error) {
+
         console.error("Login error:", error);
 
         show(
@@ -284,13 +370,17 @@
         );
 
       } finally {
+
         button.disabled = false;
       }
+
     });
 
-    // Initial page setup.
+    // Initial setup.
     setMode(false);
+
     checkExistingSession();
+
   </script>
 
 </body>

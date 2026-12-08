@@ -1,7 +1,7 @@
 
 /* =========================================================
    auth.js
-   Authentication, login, logout and role-based page access
+   Authentication, login, logout, role and payment protection
    ========================================================= */
 
 const ALL = ['admin', 'teacher', 'student', 'parent'];
@@ -22,6 +22,7 @@ const Auth = {
         'users.html': ['admin'],
         'admin-dashboard.html': ['admin'],
         'finance.html': ['admin'],
+        'admin-payments.html': ['admin'],
 
         // Administrator and teacher
         'teachers.html': ['admin', 'teacher'],
@@ -42,6 +43,9 @@ const Auth = {
         'take-quiz.html': ['admin', 'teacher', 'student'],
         'student-dashboard.html': ['admin', 'student'],
 
+        // Payment page
+        'registration-payment.html': ['admin', 'student'],
+
         // Quiz results
         'quiz-results.html': ['admin', 'teacher', 'student'],
         'quiz-review.html': ['admin', 'teacher', 'student'],
@@ -52,6 +56,7 @@ const Auth = {
 
     // GET SESSION
     async session() {
+
         const { data, error } = await db.auth.getSession();
 
         if (error) throw error;
@@ -92,6 +97,26 @@ const Auth = {
             role: role,
             email: data.email || user.email
         };
+    },
+
+    // CHECK WHETHER STUDENT PAYMENT IS APPROVED
+    async isPaymentApproved(userId) {
+
+        const { data, error } = await db
+            .from('registration_payments')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('status', 'paid')
+            .limit(1);
+
+        if (error) {
+            console.error('Payment status error:', error);
+            throw new Error(
+                'Could not check payment approval. Please try again.'
+            );
+        }
+
+        return Array.isArray(data) && data.length > 0;
     },
 
     // LOGIN
@@ -136,7 +161,7 @@ const Auth = {
 
         if (error) throw error;
 
-        location.replace('login.html');
+        location.replace('index.html');
     },
 
     // GET DASHBOARD BY ROLE
@@ -149,47 +174,56 @@ const Auth = {
             parent: 'parent-dashboard.html'
         };
 
-        return pages[role] || 'login.html';
+        return pages[role] || 'index.html';
     },
 
-    // ROLE-BASED PAGE PROTECTION
+    // ROLE AND PAYMENT PAGE PROTECTION
     async guard() {
 
         const s = await this.session();
 
         if (!s) {
-            location.replace('login.html');
+            location.replace('index.html');
             return null;
         }
 
         const p = await this.profile(s.user);
 
-        // Preserve actual database role
-        p.realRole = p.role;
-
-        // Allow administrator to switch portal views
-        if (p.realRole === 'admin') {
-
-            const view = sessionStorage.getItem('viewAs');
-
-            if (['teacher', 'student', 'parent'].includes(view)) {
-                p.role = view;
-            }
-        }
+        // Always use the actual database role
+        const actualRole = p.role;
 
         const page =
             location.pathname.split('/').pop() || 'index.html';
 
+        // STUDENT PAYMENT CHECK
+        // Students cannot access other protected pages
+        // until an administrator approves their payment.
+        if (
+            actualRole === 'student' &&
+            page !== 'registration-payment.html'
+        ) {
+
+            const approved = await this.isPaymentApproved(s.user.id);
+
+            if (!approved) {
+                location.replace('registration-payment.html');
+                return null;
+            }
+        }
+
+        // CHECK PAGE PERMISSIONS
         const allowed = this.ACCESS[page];
 
-        if (allowed && !allowed.includes(p.role)) {
+        if (allowed && !allowed.includes(actualRole)) {
 
             alert('Access denied. Your account does not have permission.');
 
-            location.replace(this.dashboard(p.realRole));
+            location.replace(this.dashboard(actualRole));
 
             return null;
         }
+
+        p.realRole = actualRole;
 
         return p;
     }
