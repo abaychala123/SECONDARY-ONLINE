@@ -5,7 +5,7 @@ const SUPABASE_URL =
     'https://hckkhewskervfwfaznoe.supabase.co';
 
 const SUPABASE_ANON_KEY =
-    'YOUR_PUBLIC_SUPABASE_KEY';
+    'sb_publishable_WMAxQT4UPmbAKYucsIX-xQ_vvbYio1F';
 
 // Create Supabase client
 const db = window.supabase.createClient(
