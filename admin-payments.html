@@ -1,0 +1,838 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Verify Student Payments | School MS</title>
+
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .topbar {
+            background: #174ea6;
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 23px;
+        }
+
+        .topbar a {
+            color: white;
+            text-decoration: none;
+            background: #103b80;
+            padding: 10px 15px;
+            border-radius: 7px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .intro, .payment-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .intro h2 {
+            margin-top: 0;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .summary-card h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        .summary-card p {
+            margin: 0;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .payment-card h3 {
+            margin-top: 0;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin: 18px 0;
+        }
+
+        .detail {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail strong {
+            display: block;
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        button {
+            border: 0;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .approve {
+            background: #16a34a;
+            color: white;
+        }
+
+        .reject {
+            background: #dc2626;
+            color: white;
+        }
+
+        .receipt {
+            display: inline-block;
+            color: #174ea6;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .message {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: #64748b;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .refresh {
+            background: #174ea6;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #174ea6;
+            text-decoration: none;
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 16px 20px;
+            }
+
+            .container {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <h1>💳 Student Payment Verification</h1>
+
+    <a href="admin-dashboard.html">Admin Dashboard</a>
+
+</header>
+
+
+<main class="container">
+
+    <a class="back" href="admin-dashboard.html">
+        ← Back to Admin Dashboard
+    </a>
+
+    <section class="intro">
+
+        <h2>Registration Payment Management</h2>
+
+        <p>
+            Review student registration payments, check bank
+            transaction references and uploaded receipts,
+            then approve or reject each payment.
+        </p>
+
+        <p>
+            <strong>Registration Fee:</strong> 300 ETB
+        </p>
+
+        <p id="pageStatus">
+            Checking administrator account...
+        </p>
+
+    </section>
+
+
+    <!-- Payment Summary -->
+
+    <section class="summary">
+
+        <div class="summary-card">
+            <h3>Total Submissions</h3>
+            <p id="totalCount">0</p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Pending</h3>
+            <p id="pendingCount">0</p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Approved</h3>
+            <p id="paidCount">0</p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Rejected</h3>
+            <p id="rejectedCount">0</p>
+        </div>
+
+    </section>
+
+
+    <button class="refresh" id="refreshBtn">
+        🔄 Refresh Payments
+    </button>
+
+
+    <div id="paymentsContainer">
+
+        <div class="message">
+            Loading student payments...
+        </div>
+
+    </div>
+
+</main>
+
+
+<!-- Supabase and Authentication -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="assets/js/supabase.js"></script>
+
+<script src="assets/js/auth.js"></script>
+
+
+<script>
+
+const BUCKET = "payment-receipts";
+
+let payments = [];
+
+let adminUser = null;
+
+
+// ==========================================
+// SAFE HTML DISPLAY
+// ==========================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+
+}
+
+
+// ==========================================
+// DATE FORMAT
+// ==========================================
+
+function formatDate(value) {
+
+    if (!value) return "Not available";
+
+    return new Date(value).toLocaleString();
+
+}
+
+
+// ==========================================
+// GET STUDENT AND BANK INFORMATION
+// ==========================================
+
+async function getRelatedInformation(paymentRows) {
+
+    const userIds = [
+        ...new Set(paymentRows.map(p => p.user_id).filter(Boolean))
+    ];
+
+    const bankIds = [
+        ...new Set(paymentRows.map(p => p.bank_account_id).filter(Boolean))
+    ];
+
+    let profiles = [];
+    let bankAccounts = [];
+
+    if (userIds.length > 0) {
+
+        const result = await db
+            .from("profiles")
+            .select("*")
+            .in("id", userIds);
+
+        if (result.error) throw result.error;
+
+        profiles = result.data || [];
+    }
+
+    if (bankIds.length > 0) {
+
+        const result = await db
+            .from("bank_payment_accounts")
+            .select("*")
+            .in("id", bankIds);
+
+        if (result.error) throw result.error;
+
+        bankAccounts = result.data || [];
+    }
+
+    return {
+        profiles,
+        bankAccounts
+    };
+
+}
+
+
+// ==========================================
+// CREATE RECEIPT LINK
+// ==========================================
+
+async function getReceiptLink(path) {
+
+    if (!path) return null;
+
+    const { data, error } = await db.storage
+        .from(BUCKET)
+        .createSignedUrl(path, 60);
+
+    if (error) {
+
+        console.error("Receipt link error:", error);
+
+        return null;
+    }
+
+    return data?.signedUrl || null;
+
+}
+
+
+// ==========================================
+// LOAD ALL PAYMENTS
+// ==========================================
+
+async function loadPayments() {
+
+    const container = document.getElementById("paymentsContainer");
+
+    container.innerHTML = `
+        <div class="message">Loading student payments...</div>
+    `;
+
+    try {
+
+        const { data, error } = await db
+            .from("registration_payments")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        payments = data || [];
+
+        const related = await getRelatedInformation(payments);
+
+        const profiles = related.profiles;
+        const bankAccounts = related.bankAccounts;
+
+        updateSummary();
+
+        if (payments.length === 0) {
+
+            container.innerHTML = `
+                <div class="message">
+                    No student payment submissions found.
+                </div>
+            `;
+
+            return;
+        }
+
+        let html = "";
+
+        for (const payment of payments) {
+
+            const student = profiles.find(
+                p => p.id === payment.user_id
+            );
+
+            const bank = bankAccounts.find(
+                b => b.id === payment.bank_account_id
+            );
+
+            const studentName =
+                student?.full_name ||
+                student?.email ||
+                payment.user_id;
+
+            const bankName =
+                bank?.bank_name ||
+                bank?.bank ||
+                "Not available";
+
+            const accountName =
+                bank?.account_name ||
+                bank?.account_holder ||
+                "Not available";
+
+            const accountNumber =
+                bank?.account_number ||
+                "Not available";
+
+            const status = String(payment.status || "pending")
+                .toLowerCase();
+
+            let receiptHTML = "No receipt uploaded";
+
+            if (payment.receipt_path) {
+
+                const receiptUrl = await getReceiptLink(
+                    payment.receipt_path
+                );
+
+                if (receiptUrl) {
+
+                    receiptHTML = `
+                        <a
+                            class="receipt"
+                            href="${escapeHTML(receiptUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            📄 View Payment Receipt
+                        </a>
+                    `;
+
+                } else {
+
+                    receiptHTML = `
+                        <span class="error">
+                            Receipt unavailable. Check Storage permissions.
+                        </span>
+                    `;
+                }
+            }
+
+            html += `
+
+                <article class="payment-card">
+
+                    <h3>
+                        👤 ${escapeHTML(studentName)}
+                    </h3>
+
+                    <span class="status ${escapeHTML(status)}">
+                        ${escapeHTML(status)}
+                    </span>
+
+                    <div class="details">
+
+                        <div class="detail">
+                            <strong>Student User ID</strong>
+                            ${escapeHTML(payment.user_id)}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Amount</strong>
+                            ${escapeHTML(payment.amount)}
+                            ${escapeHTML(payment.currency || "ETB")}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Bank</strong>
+                            ${escapeHTML(bankName)}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Receiving Account Holder</strong>
+                            ${escapeHTML(accountName)}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Receiving Account Number</strong>
+                            ${escapeHTML(accountNumber)}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Transaction Reference</strong>
+                            ${escapeHTML(payment.transaction_reference)}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Submission Date</strong>
+                            ${escapeHTML(formatDate(payment.created_at))}
+                        </div>
+
+                        <div class="detail">
+                            <strong>Verification Date</strong>
+                            ${escapeHTML(formatDate(payment.verified_at))}
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <strong>Uploaded Receipt:</strong>
+                        <br>
+                        ${receiptHTML}
+                    </div>
+
+                    ${
+                        status === "pending"
+                        ? `
+                            <div class="actions">
+
+                                <button
+                                    class="approve"
+                                    data-action="approve"
+                                    data-id="${escapeHTML(payment.id)}"
+                                >
+                                    ✓ Approve Payment
+                                </button>
+
+                                <button
+                                    class="reject"
+                                    data-action="reject"
+                                    data-id="${escapeHTML(payment.id)}"
+                                >
+                                    ✕ Reject Payment
+                                </button>
+
+                            </div>
+                        `
+                        : `
+                            <p>
+                                This payment has already been reviewed.
+                            </p>
+                        `
+                    }
+
+                </article>
+
+            `;
+        }
+
+        container.innerHTML = html;
+
+    } catch (error) {
+
+        console.error("Payment loading error:", error);
+
+        container.innerHTML = `
+            <div class="message error">
+                Failed to load payments:
+                ${escapeHTML(error.message)}
+            </div>
+        `;
+
+    }
+
+}
+
+
+// ==========================================
+// UPDATE SUMMARY
+// ==========================================
+
+function updateSummary() {
+
+    document.getElementById("totalCount").textContent =
+        payments.length;
+
+    document.getElementById("pendingCount").textContent =
+        payments.filter(p => p.status === "pending").length;
+
+    document.getElementById("paidCount").textContent =
+        payments.filter(p => p.status === "paid").length;
+
+    document.getElementById("rejectedCount").textContent =
+        payments.filter(p => p.status === "rejected").length;
+
+}
+
+
+// ==========================================
+// APPROVE OR REJECT PAYMENT
+// ==========================================
+
+async function updatePayment(paymentId, newStatus) {
+
+    const payment = payments.find(
+        p => p.id === paymentId
+    );
+
+    if (!payment) {
+
+        alert("Payment record not found.");
+
+        return;
+    }
+
+    if (payment.status !== "pending") {
+
+        alert("This payment has already been reviewed.");
+
+        return;
+    }
+
+    const action = newStatus === "paid"
+        ? "approve"
+        : "reject";
+
+    const confirmed = confirm(
+        `Are you sure you want to ${action} this payment?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        const { error } = await db
+            .from("registration_payments")
+            .update({
+                status: newStatus,
+                verified_at: new Date().toISOString(),
+                verified_by: adminUser.id
+            })
+            .eq("id", paymentId)
+            .eq("status", "pending");
+
+        if (error) throw error;
+
+        alert(
+            newStatus === "paid"
+                ? "Payment approved successfully."
+                : "Payment rejected successfully."
+        );
+
+        await loadPayments();
+
+    } catch (error) {
+
+        console.error("Payment update error:", error);
+
+        alert(
+            "Could not update payment: " + error.message
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// BUTTON EVENTS
+// ==========================================
+
+document.getElementById("paymentsContainer")
+    .addEventListener("click", async function(event) {
+
+        const button = event.target.closest("button[data-action]");
+
+        if (!button || button.disabled) return;
+
+        const action = button.dataset.action;
+        const paymentId = button.dataset.id;
+
+        button.disabled = true;
+
+        try {
+
+            if (action === "approve") {
+
+                await updatePayment(paymentId, "paid");
+
+            } else if (action === "reject") {
+
+                await updatePayment(paymentId, "rejected");
+
+            }
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    });
+
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", loadPayments);
+
+
+// ==========================================
+// ADMIN AUTHENTICATION
+// ==========================================
+
+async function initializeAdminPage() {
+
+    const pageStatus = document.getElementById("pageStatus");
+
+    try {
+
+        const profile = await Auth.guard();
+
+        if (!profile) return;
+
+        const role = String(
+            profile.realRole || profile.role || ""
+        ).trim().toLowerCase();
+
+        if (role !== "admin") {
+
+            alert("Access denied. Administrator account required.");
+
+            location.replace("index.html");
+
+            return;
+        }
+
+        const { data, error } = await db.auth.getUser();
+
+        if (error) throw error;
+
+        if (!data.user) {
+
+            location.replace("index.html");
+
+            return;
+        }
+
+        adminUser = data.user;
+
+        pageStatus.textContent =
+            "Administrator verified. You can review student payments.";
+
+        await loadPayments();
+
+    } catch (error) {
+
+        console.error("Admin verification error:", error);
+
+        pageStatus.textContent =
+            "Error: " + error.message;
+
+        pageStatus.classList.add("error");
+
+    }
+
+}
+
+
+// ==========================================
+// START PAGE
+// ==========================================
+
+initializeAdminPage();
+
+</script>
+
+</body>
+</html>
