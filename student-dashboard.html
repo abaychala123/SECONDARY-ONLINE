@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="assets/css/style.css">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: Arial, sans-serif;
@@ -86,6 +90,10 @@
 
         #status {
             color: #64748b;
+        }
+
+        #status.error {
+            color: #dc2626;
         }
     </style>
 </head>
@@ -174,6 +182,7 @@
         </div>
 
     </section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -181,35 +190,40 @@
 <script src="assets/js/auth.js"></script>
 
 <script>
+
 async function checkStudent() {
+
     const status = document.getElementById("status");
 
     try {
+
         const { data, error } = await db.auth.getSession();
 
         if (error) throw error;
 
         if (!data.session) {
-            location.replace("login.html");
+            location.replace("index.html");
             return;
         }
 
         const profile = await Auth.profile(data.session.user);
 
-        if (!profile) {
-            status.textContent =
-                "Your profile was not found. Please contact the administrator.";
-            return;
-        }
-
         const role = String(profile.role || "")
             .trim()
             .toLowerCase();
 
+        // Allow only real student accounts.
         if (role !== "student") {
-            status.textContent =
-                "Access denied. Your account role is: " +
-                (role || "not assigned");
+
+            const dashboards = {
+                admin: "admin-dashboard.html",
+                teacher: "teacher-dashboard.html",
+                parent: "parent-dashboard.html"
+            };
+
+            alert("Access denied. Student account required.");
+
+            location.replace(dashboards[role] || "index.html");
             return;
         }
 
@@ -220,24 +234,35 @@ async function checkStudent() {
             "Student account verified successfully.";
 
     } catch (error) {
+
         console.error("Student verification error:", error);
+
         status.textContent =
             "Error checking account: " + error.message;
+
+        status.classList.add("error");
     }
 }
 
+// Logout
 document.getElementById("logoutBtn").addEventListener("click", async () => {
-    const { error } = await db.auth.signOut();
 
-    if (error) {
+    try {
+
+        const { error } = await db.auth.signOut();
+
+        if (error) throw error;
+
+        location.replace("index.html");
+
+    } catch (error) {
+
         alert("Logout failed: " + error.message);
-        return;
     }
-
-    location.replace("login.html");
 });
 
 checkStudent();
+
 </script>
 
 </body>

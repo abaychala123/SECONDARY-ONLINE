@@ -1,6 +1,4 @@
 
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -115,147 +113,167 @@
 
 <body>
 
-  <header class="header">
-    <h2>School Management System</h2>
-    <button class="logout" id="logoutBtn">Logout</button>
-  </header>
+<header class="header">
+  <h2>School Management System</h2>
+  <button class="logout" id="logoutBtn">Logout</button>
+</header>
 
-  <main class="container">
+<main class="container">
 
-    <section class="welcome">
-      <h1>Administrator Dashboard</h1>
-      <p>Welcome, <strong id="adminName">Administrator</strong>!</p>
-      <p>Manage students, teachers, learning materials, quizzes and school activities.</p>
-    </section>
+  <section class="welcome">
+    <h1>Administrator Dashboard</h1>
+    <p>Welcome, <strong id="adminName">Administrator</strong>!</p>
+    <p>Manage students, teachers, learning materials, quizzes and school activities.</p>
+  </section>
 
-    <section class="cards">
+  <section class="cards">
 
-      <div class="card">
-        <h3>👨‍🏫 Teachers</h3>
-        <p>Register and manage school teachers.</p>
-        <a href="teachers.html">Manage Teachers</a>
-      </div>
-
-      <div class="card">
-        <h3>👨‍🎓 Students</h3>
-        <p>View and manage student information.</p>
-        <a href="students.html">Manage Students</a>
-      </div>
-
-      <div class="card">
-        <h3>📚 Learning Materials</h3>
-        <p>Upload and manage PDF, Word and PowerPoint files.</p>
-        <a href="upload-materials.html">Upload Materials</a>
-      </div>
-
-      <div class="card">
-        <h3>📝 Quizzes</h3>
-        <p>Upload quizzes for students to take online.</p>
-        <a href="upload-quiz.html">Upload Quiz</a>
-      </div>
-
-      <div class="card">
-        <h3>📖 All Materials</h3>
-        <p>View available learning materials.</p>
-        <a href="materials.html">View Materials</a>
-      </div>
-
-      <div class="card">
-        <h3>📊 Results</h3>
-        <p>View student quiz results and performance.</p>
-        <a href="results.html">View Results</a>
-      </div>
-
-      <div class="card">
-        <h3>🏫 Classes</h3>
-        <p>Manage school classes and grade levels.</p>
-        <a href="classes.html">Manage Classes</a>
-      </div>
-
-      <div class="card">
-        <h3>📢 Announcements</h3>
-        <p>Share important information with the school.</p>
-        <a href="announcements.html">Announcements</a>
-      </div>
-
-    </section>
-
-    <div class="notice">
-      <strong>Administrator responsibilities</strong>
-      <p>
-        Manage users, assign teachers and students, upload learning
-        materials, publish quizzes and monitor student performance.
-      </p>
+    <div class="card">
+      <h3>👨‍🏫 Teachers</h3>
+      <p>Register and manage school teachers.</p>
+      <a href="teachers.html">Manage Teachers</a>
     </div>
 
-    <p id="message"></p>
+    <div class="card">
+      <h3>👨‍🎓 Students</h3>
+      <p>View and manage student information.</p>
+      <a href="students.html">Manage Students</a>
+    </div>
 
-  </main>
+    <div class="card">
+      <h3>📚 Learning Materials</h3>
+      <p>Upload and manage PDF, Word and PowerPoint files.</p>
+      <a href="upload-materials.html">Upload Materials</a>
+    </div>
 
-  <!-- Supabase library -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <div class="card">
+      <h3>📝 Quizzes</h3>
+      <p>Upload quizzes for students to take online.</p>
+      <a href="upload-quiz.html">Upload Quiz</a>
+    </div>
 
-  <!-- Existing project JavaScript files -->
-  <script src="assets/js/supabase.js"></script>
-  <script src="assets/js/auth.js"></script>
+    <div class="card">
+      <h3>📖 All Materials</h3>
+      <p>View available learning materials.</p>
+      <a href="materials.html">View Materials</a>
+    </div>
 
-  <script>
-    async function checkAdmin() {
-      const message = document.getElementById("message");
+    <div class="card">
+      <h3>📊 Results</h3>
+      <p>View student quiz results and performance.</p>
+      <a href="results.html">View Results</a>
+    </div>
 
-      try {
-        if (typeof db === "undefined") {
-          throw new Error("Supabase connection was not found.");
-        }
+    <div class="card">
+      <h3>🏫 Classes</h3>
+      <p>Manage school classes and grade levels.</p>
+      <a href="classes.html">Manage Classes</a>
+    </div>
 
-        const { data, error } = await db.auth.getSession();
+    <div class="card">
+      <h3>📢 Announcements</h3>
+      <p>Share important information with the school.</p>
+      <a href="announcements.html">Announcements</a>
+    </div>
 
-        if (error) throw error;
+  </section>
 
-        const user = data.session?.user;
+  <div class="notice">
+    <strong>Administrator responsibilities</strong>
+    <p>
+      Manage users, assign teachers and students, upload learning
+      materials, publish quizzes and monitor student performance.
+    </p>
+  </div>
 
-        if (!user) {
-          window.location.href = "index.html";
-          return;
-        }
+  <p id="message"></p>
 
-        if (typeof Auth === "undefined" ||
-            typeof Auth.profile !== "function") {
-          throw new Error("Auth profile function was not found.");
-        }
+</main>
 
-        const profile = await Auth.profile(user);
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
 
-        if (!profile || profile.role !== "admin") {
-          message.textContent =
-            "Access denied. This page is only for administrators.";
-          return;
-        }
+<script>
+async function checkAdmin() {
 
-        document.getElementById("adminName").textContent =
-          profile.full_name || user.email || "Administrator";
+  const message = document.getElementById("message");
 
-      } catch (error) {
-        console.error(error);
-        message.textContent = error.message ||
-          "Unable to verify administrator account.";
-      }
+  try {
+
+    if (typeof db === "undefined") {
+      throw new Error("Supabase connection was not found.");
     }
 
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      try {
-        const { error } = await db.auth.signOut();
+    const { data, error } = await db.auth.getSession();
 
-        if (error) throw error;
+    if (error) throw error;
 
-        window.location.href = "index.html";
-      } catch (error) {
-        alert("Logout failed: " + error.message);
-      }
-    });
+    const user = data.session?.user;
 
-    checkAdmin();
-  </script>
+    if (!user) {
+      location.replace("index.html");
+      return;
+    }
+
+    if (typeof Auth === "undefined" ||
+        typeof Auth.profile !== "function") {
+      throw new Error("Auth profile function was not found.");
+    }
+
+    const profile = await Auth.profile(user);
+
+    const actualRole = String(profile.role || "")
+      .trim()
+      .toLowerCase();
+
+    // Only real administrators can enter this page.
+    if (actualRole !== "admin") {
+      alert("Access denied. Administrator account required.");
+
+      const dashboards = {
+        teacher: "teacher-dashboard.html",
+        student: "student-dashboard.html",
+        parent: "parent-dashboard.html"
+      };
+
+      location.replace(dashboards[actualRole] || "index.html");
+      return;
+    }
+
+    document.getElementById("adminName").textContent =
+      profile.full_name || user.email || "Administrator";
+
+    message.textContent = "";
+
+  } catch (error) {
+
+    console.error("Admin verification error:", error);
+
+    message.textContent =
+      error.message || "Unable to verify administrator account.";
+  }
+}
+
+// Logout
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+
+  try {
+
+    const { error } = await db.auth.signOut();
+
+    if (error) throw error;
+
+    location.replace("index.html");
+
+  } catch (error) {
+
+    alert("Logout failed: " + error.message);
+  }
+});
+
+checkAdmin();
+</script>
 
 </body>
 </html>

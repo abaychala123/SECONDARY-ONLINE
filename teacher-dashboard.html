@@ -196,25 +196,30 @@ async function checkTeacher() {
         if (error) throw error;
 
         if (!data.session) {
-            location.replace("login.html");
+            location.replace("index.html");
             return;
         }
 
         const profile = await Auth.profile(data.session.user);
 
-        if (!profile) {
-            status.textContent =
-                "Your profile was not found. Please contact the administrator.";
-            return;
-        }
-
         const role = String(profile.role || "")
             .trim()
             .toLowerCase();
 
+        // Redirect users to their correct dashboards
         if (role !== "teacher") {
-            status.textContent =
-                "Access denied. Your account role is: " + (role || "not assigned");
+            const dashboards = {
+                admin: "admin-dashboard.html",
+                student: "student-dashboard.html",
+                parent: "parent-dashboard.html"
+            };
+
+            if (dashboards[role]) {
+                location.replace(dashboards[role]);
+            } else {
+                location.replace("index.html");
+            }
+
             return;
         }
 
@@ -232,14 +237,16 @@ async function checkTeacher() {
 }
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
-    const { error } = await db.auth.signOut();
+    try {
+        const { error } = await db.auth.signOut();
 
-    if (error) {
+        if (error) throw error;
+
+        location.replace("index.html");
+
+    } catch (error) {
         alert("Logout failed: " + error.message);
-        return;
     }
-
-    location.replace("login.html");
 });
 
 checkTeacher();

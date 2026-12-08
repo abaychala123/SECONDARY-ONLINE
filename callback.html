@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Verifying Login · School MS</title>
+    <title>Verifying Login | School MS</title>
 
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -21,15 +21,12 @@
         </p>
 
         <p id="loginLink" class="hidden">
-            <a href="login.html">Return to login page</a>
+            <a href="index.html">Return to login page</a>
         </p>
 
     </div>
 
-    <!-- Supabase Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <!-- Project JavaScript -->
     <script src="assets/js/supabase.js"></script>
     <script src="assets/js/auth.js"></script>
 
@@ -50,29 +47,32 @@
 
                 // Check whether login was successful
                 if (!data.session) {
-
                     throw new Error(
                         'Your login link is invalid or expired. Please return to the login page and request a new link.'
                     );
-
                 }
 
                 // Get the logged-in user's profile
                 const profile = await Auth.profile(data.session.user);
 
+                // Normalize the account role
+                const role = String(profile.role || '')
+                    .trim()
+                    .toLowerCase();
+
                 // Verify teacher role
-                if (profile.role !== 'teacher') {
+                if (role !== 'teacher') {
 
                     await db.auth.signOut();
 
                     throw new Error(
                         'This account is not registered as a teacher. Please contact your school administrator.'
                     );
-
                 }
 
                 // Teacher login successful
-                status.textContent = 'Login successful! Opening teacher dashboard...';
+                status.textContent =
+                    'Login successful! Opening teacher dashboard...';
 
                 status.className = 'msg ok';
 
@@ -81,7 +81,10 @@
 
             } catch (error) {
 
-                console.error('Teacher login verification error:', error);
+                console.error(
+                    'Teacher login verification error:',
+                    error
+                );
 
                 status.textContent =
                     error.message || 'Unable to verify your login.';
@@ -89,9 +92,7 @@
                 status.className = 'msg err';
 
                 loginLink.classList.remove('hidden');
-
             }
-
         }
 
         // Start verification
