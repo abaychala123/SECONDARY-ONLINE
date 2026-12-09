@@ -4,10 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Teacher Dashboard | School MS</title>
+
     <link rel="stylesheet" href="assets/css/style.css">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: Arial, sans-serif;
@@ -42,11 +48,19 @@
             padding: 25px;
             border-radius: 12px;
             margin-bottom: 25px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .welcome h2 {
+            margin-top: 0;
         }
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(220px, 1fr)
+            );
             gap: 20px;
         }
 
@@ -55,10 +69,21 @@
             padding: 22px;
             border-radius: 12px;
             box-shadow: 0 3px 12px #0000000d;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 18px #00000015;
         }
 
         .card h3 {
             margin-top: 0;
+        }
+
+        .card p {
+            line-height: 1.6;
+            color: #64748b;
         }
 
         .card a {
@@ -82,10 +107,45 @@
             padding: 10px 16px;
             border-radius: 7px;
             cursor: pointer;
+            font-size: 14px;
+        }
+
+        .logout:hover {
+            background: #b91c1c;
         }
 
         #status {
             color: #64748b;
+            font-size: 14px;
+        }
+
+        #status.error {
+            color: #dc2626;
+        }
+
+        .role-label {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 16px 20px;
+            }
+
+            .topbar h1 {
+                font-size: 20px;
+            }
+
+            .container {
+                margin: 20px auto;
+                padding: 0 15px;
+            }
         }
     </style>
 </head>
@@ -94,15 +154,35 @@
 
 <header class="topbar">
     <h1>🏫 Teacher Dashboard</h1>
-    <button class="logout" id="logoutBtn">Logout</button>
+
+    <button class="logout" id="logoutBtn">
+        Logout
+    </button>
 </header>
 
 <main class="container">
 
     <section class="welcome">
-        <h2>Welcome, <span id="teacherName">Teacher</span>!</h2>
-        <p>Manage your lessons, learning materials and student quizzes.</p>
-        <p id="status">Checking your account...</p>
+
+        <h2>
+            Welcome, <span id="teacherName">Teacher</span>!
+        </h2>
+
+        <p>
+            Manage your lessons, learning materials and student quizzes.
+        </p>
+
+        <p>
+            Account role:
+            <span class="role-label" id="accountRole">
+                Checking...
+            </span>
+        </p>
+
+        <p id="status">
+            Checking your account...
+        </p>
+
     </section>
 
     <section class="grid">
@@ -180,76 +260,139 @@
         </div>
 
     </section>
+
 </main>
 
+<!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase.js"></script>
 <script src="assets/js/auth.js"></script>
 
 <script>
+
+// ==========================================
+// CHECK ADMIN AND TEACHER ACCESS
+// ==========================================
+
 async function checkTeacher() {
+
     const status = document.getElementById("status");
 
     try {
+
+        // Check authentication session
         const { data, error } = await db.auth.getSession();
 
-        if (error) throw error;
+        if (error) {
+            throw error;
+        }
 
         if (!data.session) {
             location.replace("index.html");
             return;
         }
 
+        // Get user profile
         const profile = await Auth.profile(data.session.user);
 
-        const role = String(profile.role || "")
-            .trim()
-            .toLowerCase();
+        if (!profile) {
+            throw new Error("Profile not found.");
+        }
 
-        // Redirect users to their correct dashboards
-        if (role !== "teacher") {
+        // Get actual role
+        const role = String(
+            profile.realRole || profile.role || ""
+        ).trim().toLowerCase();
+
+        // Only admin and teacher can access
+        if (role !== "admin" && role !== "teacher") {
+
             const dashboards = {
-                admin: "admin-dashboard.html",
                 student: "student-dashboard.html",
                 parent: "parent-dashboard.html"
             };
 
-            if (dashboards[role]) {
-                location.replace(dashboards[role]);
-            } else {
-                location.replace("index.html");
-            }
+            alert(
+                "Access denied. Admin or Teacher account required."
+            );
+
+            location.replace(
+                dashboards[role] || "index.html"
+            );
 
             return;
         }
 
+        // Display name
         document.getElementById("teacherName").textContent =
-            profile.full_name || profile.email || "Teacher";
+            profile.full_name ||
+            profile.email ||
+            "User";
 
-        status.textContent =
-            "Teacher account verified successfully.";
+        // Display role
+        document.getElementById("accountRole").textContent =
+            role.toUpperCase();
+
+        // Display access message
+        if (role === "admin") {
+
+            status.textContent =
+                "Administrator access verified successfully.";
+
+        } else {
+
+            status.textContent =
+                "Teacher account verified successfully.";
+
+        }
 
     } catch (error) {
-        console.error("Teacher verification error:", error);
+
+        console.error(
+            "Teacher verification error:",
+            error
+        );
+
         status.textContent =
             "Error checking account: " + error.message;
+
+        status.classList.add("error");
+
     }
+
 }
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-    try {
-        const { error } = await db.auth.signOut();
+// ==========================================
+// LOGOUT
+// ==========================================
 
-        if (error) throw error;
+document.getElementById("logoutBtn")
+    .addEventListener("click", async function () {
 
-        location.replace("index.html");
+        try {
 
-    } catch (error) {
-        alert("Logout failed: " + error.message);
-    }
-});
+            await Auth.logout();
+
+            location.replace("index.html");
+
+        } catch (error) {
+
+            console.error("Logout error:", error);
+
+            alert(
+                "Logout failed: " + error.message
+            );
+
+        }
+
+    });
+
+// ==========================================
+// START DASHBOARD
+// ==========================================
 
 checkTeacher();
+
 </script>
 
 </body>

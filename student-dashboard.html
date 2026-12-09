@@ -123,6 +123,16 @@
             color: #dc2626;
         }
 
+        .role-label {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #dbeafe;
+            color: #174ea6;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
         @media (max-width: 600px) {
             .topbar {
                 padding: 16px 20px;
@@ -153,7 +163,6 @@
 
     </header>
 
-
     <!-- Main Content -->
     <main class="container">
 
@@ -170,12 +179,18 @@
                 and check your performance.
             </p>
 
+            <p>
+                Account role:
+                <span class="role-label" id="accountRole">
+                    Checking...
+                </span>
+            </p>
+
             <p id="status">
                 Checking your account...
             </p>
 
         </section>
-
 
         <!-- Dashboard Cards -->
         <section class="grid">
@@ -183,160 +198,105 @@
             <!-- Profile -->
             <div class="card">
                 <h3>👤 My Profile</h3>
-
                 <p>
                     View your personal and academic information.
                 </p>
-
-                <a href="profile.html">
-                    My Profile
-                </a>
+                <a href="profile.html">My Profile</a>
             </div>
-
 
             <!-- Subjects -->
             <div class="card">
                 <h3>📚 My Subjects</h3>
-
                 <p>
                     Access your subjects and course information.
                 </p>
-
-                <a href="subjects.html">
-                    View Subjects
-                </a>
+                <a href="subjects.html">View Subjects</a>
             </div>
-
 
             <!-- Learning Materials -->
             <div class="card">
                 <h3>📂 Learning Materials</h3>
-
                 <p>
                     Open and read files uploaded by your teachers.
                 </p>
-
-                <a href="materials.html">
-                    Read Materials
-                </a>
+                <a href="materials.html">Read Materials</a>
             </div>
-
 
             <!-- Quizzes -->
             <div class="card">
                 <h3>📝 Available Quizzes</h3>
-
                 <p>
                     Take quizzes assigned to your class.
                 </p>
-
-                <a href="quizzes.html">
-                    Take Quiz
-                </a>
+                <a href="quizzes.html">Take Quiz</a>
             </div>
-
 
             <!-- Results -->
             <div class="card">
                 <h3>📊 My Results</h3>
-
                 <p>
                     Check your quiz scores and examination results.
                 </p>
-
-                <a href="results.html">
-                    View Results
-                </a>
+                <a href="results.html">View Results</a>
             </div>
-
 
             <!-- Review Answers -->
             <div class="card">
                 <h3>📖 Review Answers</h3>
-
                 <p>
                     Understand your mistakes and read explanations.
                 </p>
-
-                <a href="quiz-review.html">
-                    Review Answers
-                </a>
+                <a href="quiz-review.html">Review Answers</a>
             </div>
-
 
             <!-- Assignments -->
             <div class="card">
                 <h3>📋 Assignments</h3>
-
                 <p>
                     View assignments given by your teachers.
                 </p>
-
-                <a href="assignments.html">
-                    My Assignments
-                </a>
+                <a href="assignments.html">My Assignments</a>
             </div>
-
 
             <!-- Attendance -->
             <div class="card">
                 <h3>📅 Attendance</h3>
-
                 <p>
                     Check your attendance records.
                 </p>
-
-                <a href="attendance.html">
-                    View Attendance
-                </a>
+                <a href="attendance.html">View Attendance</a>
             </div>
-
 
             <!-- Announcements -->
             <div class="card">
                 <h3>📢 Announcements</h3>
-
                 <p>
                     Read important school announcements.
                 </p>
-
-                <a href="announcements.html">
-                    Announcements
-                </a>
+                <a href="announcements.html">Announcements</a>
             </div>
-
 
             <!-- Timetable -->
             <div class="card">
                 <h3>📅 Timetable</h3>
-
                 <p>
                     View your class timetable.
                 </p>
-
-                <a href="timetable.html">
-                    View Timetable
-                </a>
+                <a href="timetable.html">View Timetable</a>
             </div>
-
 
             <!-- Messages -->
             <div class="card">
                 <h3>💬 Messages</h3>
-
                 <p>
                     Communicate with your teachers and school.
                 </p>
-
-                <a href="messages.html">
-                    Open Messages
-                </a>
+                <a href="messages.html">Open Messages</a>
             </div>
 
         </section>
 
     </main>
-
 
     <!-- Supabase and Authentication -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -345,11 +305,10 @@
 
     <script src="assets/js/auth.js"></script>
 
-
     <script>
 
         // ==========================================
-        // CHECK STUDENT ACCOUNT AND PAYMENT
+        // CHECK ADMIN OR STUDENT ACCOUNT
         // ==========================================
 
         async function checkStudent() {
@@ -358,31 +317,28 @@
 
             try {
 
-                // Check login, role and payment approval.
+                // Check login and load the user's profile.
                 const profile = await Auth.guard();
 
-                // Stop if the user is redirected.
                 if (!profile) {
                     return;
                 }
 
-                // Get the actual database role.
+                // Read the actual database role.
                 const role = String(
                     profile.realRole || profile.role || ""
                 ).trim().toLowerCase();
 
-
-                // Only students can access this dashboard.
-                if (role !== "student") {
+                // Allow admin and student.
+                if (role !== "student" && role !== "admin") {
 
                     const dashboards = {
-                        admin: "admin-dashboard.html",
                         teacher: "teacher-dashboard.html",
                         parent: "parent-dashboard.html"
                     };
 
                     alert(
-                        "Access denied. Student account required."
+                        "Access denied. Student or Admin account required."
                     );
 
                     location.replace(
@@ -392,22 +348,33 @@
                     return;
                 }
 
-
-                // Display student name.
+                // Display user name.
                 document.getElementById("studentName").textContent =
                     profile.full_name ||
                     profile.email ||
-                    "Student";
+                    "User";
 
+                // Display role.
+                document.getElementById("accountRole").textContent =
+                    role.toUpperCase();
 
-                // Display successful verification.
-                status.textContent =
-                    "Your student account and payment are verified.";
+                // Display verification message.
+                if (role === "admin") {
+
+                    status.textContent =
+                        "Administrator access verified. You can view the Student Dashboard.";
+
+                } else {
+
+                    status.textContent =
+                        "Your student account and payment are verified.";
+
+                }
 
             } catch (error) {
 
                 console.error(
-                    "Student verification error:",
+                    "Dashboard verification error:",
                     error
                 );
 
@@ -420,9 +387,8 @@
 
         }
 
-
         // ==========================================
-        // STUDENT LOGOUT
+        // LOGOUT
         // ==========================================
 
         document.getElementById("logoutBtn")
@@ -444,9 +410,8 @@
 
             });
 
-
         // ==========================================
-        // RUN STUDENT VERIFICATION
+        // RUN ACCOUNT VERIFICATION
         // ==========================================
 
         checkStudent();
