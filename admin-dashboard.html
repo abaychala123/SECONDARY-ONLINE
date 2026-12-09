@@ -123,6 +123,7 @@
     #message {
       margin-top: 20px;
       color: #dc2626;
+      overflow-wrap: anywhere;
     }
 
     @media (max-width: 600px) {
@@ -164,15 +165,15 @@
     <!-- Teachers -->
     <div class="card">
       <h3>👨‍🏫 Teachers</h3>
-      <p>Register and manage school teachers.</p>
-      <a href="teachers.html">Manage Teachers</a>
+      <p>Open and manage teacher dashboard and school activities.</p>
+      <a href="teacher-dashboard.html">Open Teacher Dashboard</a>
     </div>
 
     <!-- Students -->
     <div class="card">
       <h3>👨‍🎓 Students</h3>
-      <p>View and manage student information.</p>
-      <a href="students.html">Manage Students</a>
+      <p>Open and manage student dashboard and student activities.</p>
+      <a href="student-dashboard.html">Open Student Dashboard</a>
     </div>
 
     <!-- Registration Payments -->
@@ -240,7 +241,7 @@
     </p>
   </div>
 
-  <p id="message"></p>
+  <p id="message" role="alert"></p>
 
 </main>
 
@@ -270,18 +271,24 @@ async function checkAdmin() {
       return;
     }
 
-    if (typeof Auth === "undefined" ||
-        typeof Auth.profile !== "function") {
-      throw new Error("Auth profile function was not found.");
+    if (
+      typeof Auth === "undefined" ||
+      typeof Auth.profile !== "function"
+    ) {
+      throw new Error("Auth.profile function was not found.");
     }
 
     const profile = await Auth.profile(user);
 
-    const actualRole = String(profile.role || "")
+    if (!profile || !profile.role) {
+      throw new Error("User profile or role was not found.");
+    }
+
+    const actualRole = String(profile.role)
       .trim()
       .toLowerCase();
 
-    // Only real administrators can enter this page.
+    // Administrator-only access
     if (actualRole !== "admin") {
 
       alert("Access denied. Administrator account required.");
@@ -292,7 +299,10 @@ async function checkAdmin() {
         parent: "parent-dashboard.html"
       };
 
-      location.replace(dashboards[actualRole] || "index.html");
+      location.replace(
+        dashboards[actualRole] || "index.html"
+      );
+
       return;
     }
 
@@ -311,17 +321,29 @@ async function checkAdmin() {
 }
 
 // Logout
-document.getElementById("logoutBtn").addEventListener("click", async () => {
+document.getElementById("logoutBtn").addEventListener(
+  "click",
+  async () => {
 
-  try {
+    try {
 
-    await Auth.logout();
+      if (typeof Auth === "undefined" ||
+          typeof Auth.logout !== "function") {
+        throw new Error("Auth.logout function was not found.");
+      }
 
-  } catch (error) {
+      await Auth.logout();
 
-    alert("Logout failed: " + error.message);
+      location.replace("index.html");
+
+    } catch (error) {
+
+      console.error("Logout error:", error);
+
+      alert("Logout failed: " + error.message);
+    }
   }
-});
+);
 
 checkAdmin();
 </script>
